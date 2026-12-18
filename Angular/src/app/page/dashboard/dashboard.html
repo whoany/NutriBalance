@@ -1,0 +1,66 @@
+<header>
+  <div class="wrap bar">
+    <a routerLink="/" class="logo">
+      <img src="/mark.svg" alt="" />
+      NutriBalance
+    </a>
+    <nav>
+      @if (!users.user()?.temporaryPassword) {
+        @for (link of links; track link[0]) {
+          <a
+            [routerLink]="link[0]"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="users.error.set('')"
+          >
+            <ui-icon [name]="link[1]" />
+            {{ link[2] }}
+          </a>
+        }
+      }
+      @if (users.user()?.role === 'admin') {
+        <a routerLink="/admin" routerLinkActive="active" (click)="users.error.set('')">
+          <ui-icon name="shield-check" />
+          Админ
+        </a>
+      }
+    </nav>
+    <div class="person">
+      <a routerLink="/profile" class="avatar" aria-label="Профиль">
+        {{ users.user()?.name?.slice(0, 1)?.toUpperCase() }}
+      </a>
+      <div class="username">
+        {{ users.user()?.name }}
+        @if (users.user()?.demo) {
+          <small>Деморежим</small>
+        } @else if (users.user()?.role === 'admin') {
+          <small>Управление сайтом</small>
+        }
+      </div>
+      <button
+        class="icon"
+        aria-label="Выйти"
+        title="Выйти"
+        (click)="auth.submit('logout')"
+        [disabled]="users.busy()"
+      >
+        <ui-icon name="log-out" />
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap"><router-outlet /></main>
+@if (users.notice()) {
+  <div class="toast" role="status">
+    <ui-icon name="check" />
+    {{ users.notice() }}
+  </div>
+}
+@if (users.error()) {
+  <div class="toast alert" role="alert">
+    {{ users.error() }}
+    <button class="icon" (click)="users.error.set('')" aria-label="Закрыть">
+      <ui-icon name="x" />
+    </button>
+  </div>
+}

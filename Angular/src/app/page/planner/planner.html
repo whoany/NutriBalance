@@ -1,0 +1,426 @@
+<div class="page-title">
+  <h1>Подбор рациона</h1>
+  @if (!child()) {
+    <a class="manual" routerLink="/profile">
+      <ui-icon name="sliders-horizontal" />
+      Задать цели вручную
+    </a>
+  }
+</div>
+@if (balanceOnly()) {
+  <p class="hint" aria-live="polite">
+    @if (infant()) {
+      <b>До года · План кормлений</b>
+      Внесите кормления, согласованные с педиатром. Программа не назначает состав и объём питания
+      младенца.
+    } @else {
+      <b>Баланс · {{ age()! < 12 ? 'Детское меню' : 'Меню для подростков' }}</b>
+      Расчёт учитывает энергию для роста.
+    }
+  </p>
+} @else {
+  <div class="modes" role="group" aria-label="Цель питания">
+    @for (p of presets; track p.id) {
+      <button
+        type="button"
+        class="mode"
+        [class]="p.id"
+        [attr.aria-pressed]="mode() === p.id"
+        (click)="setMode(p.id)"
+      >
+        <span class="symbol"><ui-icon [name]="p.icon" /></span>
+        <span class="copy">
+          <b>{{ p.name }}</b>
+          <small>
+            {{ child() ? p.youthCaption : p.caption }}
+          </small>
+        </span>
+        <span class="selected">
+          @if (mode() === p.id) {
+            <ui-icon name="check" />
+          }
+        </span>
+      </button>
+    }
+  </div>
+}
+<div class="setup">
+  <section class="panel">
+    <div class="row">
+      <h2>{{ child() ? 'Параметры для расчёта' : 'Ваши параметры' }}</h2>
+      @if (example()) {
+        <span class="example">Данные для примера</span>
+      }
+    </div>
+    <form [formGroup]="form" (ngSubmit)="suggestion.scrollIntoView({ behavior: 'smooth' })">
+      <div class="two">
+        @if (!infant()) {
+          <label>
+            Пол для расчёта
+            <select formControlName="sex">
+              <option value="">Выберите</option>
+              <option value="female">Женский</option>
+              <option value="male">Мужской</option>
+            </select>
+          </label>
+        }
+        <label>
+          Возраст, полных лет
+          <input
+            type="number"
+            formControlName="age"
+            min="0"
+            max="125"
+            step="1"
+            placeholder="До года — 0"
+          />
+        </label>
+        @if (!infant() && child() && age()! < 3) {
+          <label>
+            Дополнительно месяцев
+            <input type="number" formControlName="months" min="0" max="11" step="1" placeholder="0–11" />
+          </label>
+        }
+        @if (!infant()) {
+          <label>
+            Рост, см
+            <input
+              type="number"
+              formControlName="height"
+              [min]="range().minHeight"
+              [max]="range().maxHeight"
+              step="any"
+              [placeholder]="soft() ? 95 : 170"
+            />
+          </label>
+          <label>
+            Вес, кг
+            <input
+              type="number"
+              formControlName="weight"
+              [min]="range().minWeight"
+              [max]="range().maxWeight"
+              step="any"
+              [placeholder]="soft() ? 14 : 65"
+            />
+          </label>
+        }
+      </div>
+      @if (infant()) {
+        <small class="explain">Для плана кормлений достаточно указать возраст 0 лет.</small>
+      } @else if (child() && age()! < 3) {
+        <small class="explain">
+          Укажите полные годы и месяцы после дня рождения. До трёх лет уровень активности не требуется.
+        </small>
+      } @else {
+        <label class="activity">
+          Активность
+          <select formControlName="activity">
+            @for (level of levels; track level) {
+              <option [ngValue]="$index">{{ level }}</option>
+            }
+          </select>
+        </label>
+        <small class="explain">
+          {{ (balanceOnly() ? childDescriptions : descriptions)[form.controls.activity.value] }}
+        </small>
+      }
+      <small class="privacy">
+        <ui-icon name="lock-keyhole" />
+        Параметры остаются в этой вкладке до перезагрузки или выхода.
+      </small>
+    </form>
+  </section>
+  @if (infant()) {
+    <section class="panel feeding">
+      <h2>Кормления на день</h2>
+      <form (submit)="$event.preventDefault(); addFeeding(time, note)">
+        <label>
+          Время
+          <input required type="time" #time />
+        </label>
+        <label>
+          Кормление и примечание
+          <input #note required maxlength="160" placeholder="Введите запись" />
+        </label>
+        <button class="primary" type="submit">Добавить кормление</button>
+      </form>
+      @for (f of feedings(); track $index) {
+        <div class="feeding-row">
+          <b>{{ f.time }}</b>
+          <span>{{ f.note }}</span>
+          <button type="button" class="link" (click)="removeFeeding($index)">Удалить</button>
+        </div>
+      }
+      @if (feedings().length) {
+        <button class="secondary" (click)="downloadFeedings()">Скачать план</button>
+      }
+      <small>Записи хранятся до ухода со страницы. Скачайте план, чтобы сохранить его.</small>
+    </section>
+  } @else {
+    <section class="panel summary">
+      <div class="row">
+        <h2>{{ child() ? 'Оценка на день' : 'Цель на день' }}</h2>
+        <ui-icon name="sparkles" />
+      </div>
+      @if (stats(); as s) {
+        <div aria-live="polite">
+          <div class="number">
+            {{ fmt(s.goals.kcal) }}
+            <span>ккал</span>
+          </div>
+          <div class="energy-info">
+            @if (child() && !balanceOnly()) {
+              Все режимы учитывают рост. Меняется состав меню, калорийность одинакова.
+            } @else if (child()) {
+              С учётом роста и развития
+            } @else {
+              Поддержание ≈ {{ fmt(s.maintenance) }} ккал
+              @if (s.delta) {
+                <b>{{ s.delta > 0 ? '+' : '' }}{{ fmt(s.delta) }} ккал</b>
+              } @else {
+                <b>Без изменений</b>
+              }
+            }
+          </div>
+          <div class="segments" aria-hidden="true">
+            @for (f of fields.slice(1); track f.key) {
+              <span [class]="f.key" [style.flex]="s.goals[f.key] * (f.key === 'fat' ? 9 : 4)"></span>
+            }
+          </div>
+          <div class="macros">
+            @for (f of fields.slice(1); track f.key) {
+              <div>
+                <small>
+                  <i [class]="f.key"></i>
+                  {{ f.label }}
+                </small>
+                <b>{{ s.goals[f.key] }} г</b>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" (click)="suggestion.scrollIntoView({ behavior: 'smooth' })">
+            <ui-icon name="utensils" />
+            Показать меню
+          </button>
+          <button class="secondary" [disabled]="users.busy()" (click)="save(false)">
+            Сохранить цели
+          </button>
+        </div>
+        <small>Цели действуют для всех дат. Меню добавляется отдельно.</small>
+      } @else {
+        <div class="empty">
+          <img class="bowl" src="/salmon-poke.webp" alt="" />
+          <b aria-live="polite">{{ result() }}</b>
+        </div>
+      }
+    </section>
+  }
+</div>
+@if (!infant()) {
+  <details class="method">
+    <summary>Как получен расчёт и кому он подходит</summary>
+    <p>
+      Потребность в энергии оценена по
+      <a
+        href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html"
+        target="_blank"
+        rel="noopener"
+      >
+        возрастным формулам Health Canada
+      </a>
+      .
+      @if (child()) {
+        Расчёт учитывает энергию для роста, а с трёх лет также активность. В 14–18 лет выбранная цель
+        меняет доли белков и углеводов в меню. Программа не задаёт дефицит или профицит энергии и не
+        прогнозирует изменение веса.
+      } @else {
+        «Похудение» уменьшает оценку на 10 %, «Набор массы» увеличивает на 7 %. Эти проценты выбраны для
+        моделирования. При индексе массы тела ниже 18,5 или от 40 автоподбор для взрослых отключён, ниже
+        20 недоступен режим дефицита.
+      }
+    </p>
+    <p>
+      На белки отведено около {{ fmt((child() ? preset().youthProtein : preset().protein) * 100) }} %
+      энергии, на жиры — {{ child() && age()! < 4 ? 35 : 30 }} %, остальное — на углеводы. Доли выбраны
+      для примера в пределах
+      <a
+        href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/reference-values-macronutrients.html"
+        target="_blank"
+        rel="noopener"
+      >
+        возрастных диапазонов
+      </a>
+      . Фактический состав меню может отличаться. Расчёт не учитывает все витамины и минералы.
+    </p>
+    <p>
+      При беременности, грудном вскармливании, расстройствах пищевого поведения или лечебной диете
+      используйте цели, согласованные со специалистом.
+    </p>
+  </details>
+}
+<section class="plan" #suggestion>
+  @if (stats(); as s) {
+    <div class="row menu-header">
+      <h2>Меню на день</h2>
+      <div class="dates">
+        @if (date() !== selectedDay) {
+          <button class="link" (click)="setDay(selectedDay)">
+            {{ selectedDay === freeDay ? 'К выбранной дате' : 'Дополнить ' + display(selectedDay) }}
+          </button>
+        }
+        @if (date() !== freeDay) {
+          <button class="link" (click)="setDay(freeDay)">Свободный день</button>
+        }
+        <input
+          aria-label="Дата меню"
+          #day
+          type="date"
+          min="1000-01-01"
+          max="9999-12-31"
+          [value]="date()"
+          (change)="setDay(day.value)"
+        />
+      </div>
+    </div>
+    @if (soft()) {
+      <p class="hint">
+        Для детей до шести лет предложены мягкие блюда без орехов. Используйте знакомые продукты,
+        готовьте до мягкости, удаляйте кости и измельчайте пищу с учётом навыков ребёнка. Во время еды
+        оставайтесь рядом.
+      </p>
+    }
+    <div class="pref">
+      <label>
+        <input
+          type="checkbox"
+          [checked]="vegetarian()"
+          (change)="vegetarian.set(!vegetarian()); refresh()"
+        />
+        Без мяса и рыбы
+      </label>
+      @if (!soft()) {
+        <label>
+          <input type="checkbox" [checked]="noNuts()" (change)="noNuts.set(!noNuts()); refresh()" />
+          Без орехов
+        </label>
+      }
+    </div>
+    @if (!menu()) {
+      <p role="alert">Укажите дату меню.</p>
+    }
+    @if (menu(); as m) {
+      @if (existing().length) {
+        <p class="hint">
+          Учтены записи за выбранный день. Фильтры действуют только на новые блюда. Старые порции
+          останутся без изменений.
+        </p>
+      } @else if (selectedDay !== freeDay && date() === freeDay) {
+        <p class="hint">
+          На {{ display(selectedDay) }} уже есть записи. Для полного меню выбран ближайший свободный
+          день.
+        </p>
+      }
+      @if (m.warning) {
+        <p class="warning">{{ m.warning }}</p>
+      } @else {
+        <div class="instructions">
+          <span>Закрепите блюда булавкой. При замене калорийность дня сохранится.</span>
+          <button class="secondary" [disabled]="!canShuffle()" (click)="refresh(true)">
+            <ui-icon name="shuffle" />
+            Ещё вариант
+          </button>
+        </div>
+      }
+      @if (canApply()) {
+        <div class="variety" aria-live="polite">
+          <span>
+            <ui-icon name="check" />
+            {{ fmt(m.values.kcal) }} ккал из {{ fmt(s.goals.kcal) }}
+          </span>
+          <span>Разных продуктов — {{ variety().unique }}</span>
+          <span>
+            {{ variety().repeated ? 'Повторов — ' + variety().repeated : 'Без повторов за день' }}
+          </span>
+        </div>
+      }
+      <div class="dishes">
+        @for (d of m.dishes; track d.meal) {
+          <article class="panel dish" [class.locked]="locks().includes(d.meal)">
+            <div class="row">
+              <span class="meal">
+                <ui-icon [name]="['sunrise', 'sun', 'moon', 'apple'][d.meal]" />
+                {{ meals[d.meal] }}
+              </span>
+              @if (!d.existing && !m.warning) {
+                <button
+                  class="icon"
+                  [class.pinned]="locks().includes(d.meal)"
+                  [attr.aria-pressed]="locks().includes(d.meal)"
+                  [attr.aria-label]="'Закрепить · ' + meals[d.meal]"
+                  [title]="locks().includes(d.meal) ? 'Открепить' : 'Закрепить'"
+                  (click)="toggleLock(d.meal)"
+                >
+                  <ui-icon name="pin" />
+                </button>
+              } @else {
+                <ui-icon name="check" />
+              }
+            </div>
+            <h3>{{ d.name }}</h3>
+            <b class="amount">{{ fmt(d.values.kcal) }} ккал</b>
+            <ul>
+              @for (item of d.items; track $index) {
+                <li>
+                  <span>{{ item.product.name }}</span>
+                  <b>{{ item.weight }} г</b>
+                </li>
+              }
+            </ul>
+            @if (!d.existing && !m.warning) {
+              <button
+                class="link swap"
+                [disabled]="locks().includes(d.meal)"
+                (click)="refresh(true, d.meal)"
+              >
+                <ui-icon [name]="locks().includes(d.meal) ? 'pin' : 'rotate-cw'" />
+                {{ locks().includes(d.meal) ? 'Закреплено' : 'Заменить блюдо' }}
+              </button>
+            }
+          </article>
+        }
+      </div>
+      @if (canApply()) {
+        <section class="panel totals">
+          <div class="sum" aria-live="polite">
+            @for (f of fields; track f.key) {
+              <div>
+                <small>{{ f.label }}, {{ f.unit }}</small>
+                <div>
+                  <b>{{ fmt(m.values[f.key]) }}</b>
+                  / {{ fmt(s.goals[f.key]) }}
+                </div>
+              </div>
+            }
+          </div>
+          <button class="primary" [disabled]="users.busy()" (click)="save(true)">
+            <ui-icon name="calendar-plus" />
+            Сохранить цели и меню
+          </button>
+        </section>
+        <p class="note">
+          Меню на {{ display(date()) }}. Калорийность по каталогу совпадает с целью. При подборе
+          учитываются продукты за три предыдущих дня. Проверьте состав блюд с учётом аллергий. Порции
+          можно изменить в дневнике.
+        </p>
+      }
+    }
+  } @else if (!infant()) {
+    <p class="warning">
+      Меню появится после заполнения анкеты. До года укажите возраст 0 лет. При беременности, грудном
+      вскармливании и лечебной диете используйте цели специалиста.
+    </p>
+  }
+</section>

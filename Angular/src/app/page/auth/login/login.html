@@ -1,0 +1,53 @@
+<h1>С возвращением!</h1>
+<p class="subtitle">Войдите, чтобы продолжить вести дневник питания</p>
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <label>
+    Электронная почта
+    <div class="field">
+      <ui-icon name="mail" />
+      <input type="email" placeholder="name@example.com" formControlName="email" autocomplete="email" />
+    </div>
+  </label>
+  @if (form.controls.email.touched && form.controls.email.invalid) {
+    <div class="error">Укажите корректный адрес почты</div>
+  }
+  <label>
+    Пароль
+    <div class="field">
+      <ui-icon name="lock-keyhole" />
+      <input
+        [type]="show() ? 'text' : 'password'"
+        placeholder="Введите пароль"
+        formControlName="password"
+        autocomplete="current-password"
+      />
+      <button
+        type="button"
+        class="icon"
+        (click)="show.set(!show())"
+        [attr.aria-label]="show() ? 'Скрыть пароль' : 'Показать пароль'"
+      >
+        <ui-icon [name]="show() ? 'eye-off' : 'eye'" />
+      </button>
+    </div>
+  </label>
+  @if (form.controls.password.touched && form.controls.password.invalid) {
+    <div class="error">Пароль должен содержать от 8 до 128 символов</div>
+  }
+  @if (auth.users.error()) {
+    <div class="error" role="alert">{{ auth.users.error() }}</div>
+  }
+  <button class="primary" [disabled]="auth.users.busy()">
+    Войти
+    <ui-icon name="arrow-right" />
+  </button>
+</form>
+<div class="divider">или</div>
+<button class="secondary demo" (click)="auth.submit('demo')" [disabled]="auth.users.busy()">
+  <ui-icon name="play" />
+  Открыть демоверсию
+</button>
+<p class="switch">
+  Нет аккаунта?
+  <a routerLink="/auth/register">Зарегистрироваться</a>
+</p>

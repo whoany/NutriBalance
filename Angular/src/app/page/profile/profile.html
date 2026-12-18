@@ -1,0 +1,32 @@
+<div class="page-title">
+  <h1>Мои цели</h1>
+  <a routerLink="/planner">Подобрать по анкете</a>
+</div>
+<div class="columns">
+  <section class="panel">
+    <h2>Ручная настройка</h2>
+    <p>
+      Задайте собственные цели. Эти значения используются для сравнения со всеми рационами. При ручном
+      сохранении выбранная программа сбросится.
+    </p>
+    <form class="stack" [formGroup]="form" (ngSubmit)="save()">
+      <nutrient-inputs [form]="form" [goals]="true" />
+      @if (form.invalid) {
+        <div class="error">Укажите положительные значения до 20 000 ккал и до 5 000 г.</div>
+      }
+      <button class="primary" [disabled]="users.busy()">Сохранить цели</button>
+    </form>
+  </section>
+  @if (users.user(); as u) {
+    <section class="panel">
+      <h2>{{ u.name }}</h2>
+      <p>{{ u.email }}</p>
+      @if (u.demo) {
+        <p>Деморежим. Изменения доступны до выхода из учётной записи или завершения сеанса.</p>
+      }
+      <button class="secondary" [disabled]="users.busy()" (click)="auth.submit('logout')">
+        Выйти из аккаунта
+      </button>
+    </section>
+  }
+</div>

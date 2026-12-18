@@ -1,0 +1,59 @@
+<div class="page-title"><h1>Каталог продуктов</h1></div>
+<div class="columns">
+  <section class="panel">
+    <div class="field">
+      <ui-icon name="search" />
+      <input
+        type="search"
+        aria-label="Найти продукт"
+        placeholder="Найти продукт"
+        [value]="query()"
+        (input)="query.set(search.value)"
+        #search
+      />
+    </div>
+    <p>Пищевая ценность на 100 г · {{ results().length }} из {{ r.products.products().length }}</p>
+    @for (p of results(); track p.id) {
+      <div class="product row">
+        <div>
+          <b>{{ p.name }}</b>
+          <div class="details">
+            @for (f of fields; track f.key) {
+              <span>{{ f.key === 'kcal' ? '' : f.label + ' ' }}{{ fmt(p[f.key]) }} {{ f.unit }}</span>
+            }
+          </div>
+        </div>
+        <button
+          class="icon"
+          [attr.aria-label]="'Выбрать ' + p.name"
+          title="Выбрать для рациона"
+          (click)="use(p.id)"
+        >
+          <ui-icon name="plus" />
+        </button>
+      </div>
+    } @empty {
+      <p>Совпадений нет. Можно создать свой продукт.</p>
+    }
+  </section>
+  <section class="panel">
+    <h2>Новый продукт</h2>
+    <p>Введите значения с упаковки на 100 г с точностью до десятых.</p>
+    <form [formGroup]="form" (ngSubmit)="save()" class="stack">
+      <label>
+        Название
+        <input formControlName="name" maxlength="60" placeholder="Например, хлеб ржаной" />
+      </label>
+      <nutrient-inputs [form]="form" />
+      @if (form.touched && form.invalid) {
+        <div class="error">
+          Заполните все поля. Допустимо от 0 до 1000 ккал и от 0 до 100 г каждого нутриента.
+        </div>
+      }
+      <button class="primary" [disabled]="r.users.busy()">
+        <ui-icon name="plus" />
+        Добавить в каталог
+      </button>
+    </form>
+  </section>
+</div>

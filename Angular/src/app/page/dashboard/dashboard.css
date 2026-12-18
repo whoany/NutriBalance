@@ -1,0 +1,105 @@
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.bar,
+nav,
+.person,
+nav a {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  justify-content: space-between;
+  min-height: 80px;
+  gap: 20px;
+}
+nav {
+  gap: 6px;
+}
+nav a {
+  padding: 12px 18px;
+  border-radius: 13px;
+  color: var(--muted);
+  gap: 9px;
+}
+nav a:hover,
+nav a.active {
+  background: var(--soft);
+  color: var(--green);
+}
+.person {
+  gap: 11px;
+  font-weight: 700;
+}
+.username {
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.username small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  background: #d9ecba;
+  color: #285534;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+@media (max-width: 800px) {
+  .username {
+    display: none;
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0 8px;
+  }
+  nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    gap: 0;
+  }
+  nav a {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 0;
+    font-size: 12px;
+    flex: 1;
+  }
+  nav ui-icon {
+    font-size: 19px;
+  }
+  .avatar {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1120px) {
+  nav a {
+    font-size: 13px;
+    padding: 10px 8px;
+    gap: 5px;
+  }
+  .username {
+    display: none;
+  }
+  .bar {
+    gap: 8px;
+  }
+  .logo {
+    font-size: 20px;
+  }
+  nav {
+    gap: 1px;
+  }
+}

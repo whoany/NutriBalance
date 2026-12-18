@@ -1,0 +1,87 @@
+<div class="page-title">
+  <h1>Мой рацион</h1>
+  <div class="dates">
+    @if (now() !== r.date()) {
+      <button class="link" (click)="r.date.set(now())">Сегодня</button>
+    }
+    <div class="picker">
+      <button aria-label="Предыдущий день" class="icon" (click)="shift(-1)">
+        <ui-icon name="chevron-left" />
+      </button>
+      <label class="calendar">
+        <ui-icon name="calendar-days" />
+        {{ now() === r.date() ? 'Сегодня, ' : '' }}{{ display(r.date()) }}
+        <input
+          type="date"
+          aria-label="Дата рациона"
+          [value]="r.date()"
+          min="1000-01-01"
+          max="9999-12-31"
+          (click)="dateInput.showPicker?.()"
+          #dateInput
+          (change)="change(dateInput.value)"
+        />
+      </label>
+      <button aria-label="Следующий день" class="icon" (click)="shift(1)">
+        <ui-icon name="chevron-right" />
+      </button>
+    </div>
+  </div>
+</div>
+@if (r.users.user(); as u) {
+  @let sum = r.summary();
+  @let pct = r.nutrition.percent(sum.kcal, u.goals.kcal);
+  <section class="overview">
+    <div class="energy">
+      <div class="ring" [style.--progress]="width(pct) + '%'" [class.high]="pct > 100">
+        <div>
+          <ui-icon name="flame" />
+          {{ fmt(pct) }}%
+        </div>
+      </div>
+      <div>
+        <div class="caption">Энергия за день</div>
+        <div class="count">
+          {{ fmt(sum.kcal) }}
+          <span>ккал</span>
+        </div>
+        <div class="goal">из {{ fmt(u.goals.kcal) }} ккал</div>
+        <div class="remaining">
+          {{
+            pct > 100
+              ? 'Сверх цели ' + fmt(sum.kcal - u.goals.kcal)
+              : 'Осталось ' + fmt(u.goals.kcal - sum.kcal)
+          }}
+          ккал
+        </div>
+      </div>
+    </div>
+    <div class="panel macros">
+      <div class="row">
+        <h2>Баланс нутриентов</h2>
+        <a routerLink="/profile" class="link">Мои цели</a>
+      </div>
+      @for (f of fields; track f.key) {
+        @let ratio = r.nutrition.percent(sum[f.key], u.goals[f.key]);
+        <div class="macro" [class]="f.key">
+          <div class="badge"><ui-icon [name]="f.icon" /></div>
+          <div>
+            <div class="row">
+              <b>{{ f.label }}</b>
+              <span>
+                <b>{{ fmt(sum[f.key]) }}</b>
+                / {{ fmt(u.goals[f.key]) }} г
+              </span>
+            </div>
+            <div class="track"><div [style.width.%]="width(ratio)"></div></div>
+          </div>
+          <strong [class.excess]="ratio > 100">{{ fmt(ratio) }}%</strong>
+        </div>
+      }
+    </div>
+  </section>
+}
+<div class="columns">
+  <block-ration (choose)="form.focus($event)" />
+  <block-product />
+</div>

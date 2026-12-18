@@ -1,0 +1,56 @@
+form {
+  display: grid;
+  gap: 20px;
+  margin-top: 22px;
+}
+.results {
+  max-height: 215px;
+  overflow: auto;
+  margin-top: -12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.result {
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  background: white;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.result:hover {
+  background: var(--soft);
+}
+.result:last-child {
+  border: 0;
+}
+.result small {
+  display: block;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.results p {
+  padding: 0 12px;
+}
+.preview {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.preview small {
+  display: block;
+  margin-bottom: 3px;
+}
+.catalog {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px;
+}

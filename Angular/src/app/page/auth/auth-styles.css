@@ -1,0 +1,134 @@
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: #fff;
+  padding: 18px;
+}
+.art {
+  border-radius: 30px;
+  background: radial-gradient(ellipse at 42% 33%, #347d52, #124934 70%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+  color: white;
+}
+.art .logo {
+  align-self: flex-start;
+  margin: 0 0 auto 6px;
+  color: white;
+}
+.art .logo img {
+  background: #ffffff18;
+  border-radius: 12px;
+}
+.bowl {
+  width: min(78%, 42vh, 410px);
+  margin: 26px 0 34px;
+  box-shadow: 0 14px 30px #062d2459;
+}
+.slogan {
+  font-size: clamp(36px, 3.8vw, 64px);
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+  font-weight: 800;
+}
+.slogan span {
+  color: #d4f592;
+}
+.art p {
+  color: #d7e8dc;
+  margin: 20px 0 auto;
+  line-height: 1.6;
+  font-size: 16px;
+}
+.access {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+}
+.box {
+  width: min(100%, 400px);
+}
+h1 {
+  font-size: clamp(28px, 2.7vw, 39px);
+}
+.subtitle {
+  margin: 10px 0 32px;
+  line-height: 1.6;
+}
+form {
+  display: grid;
+  gap: 18px;
+}
+button.primary,
+.demo {
+  width: 100%;
+  min-height: 51px;
+}
+button.primary {
+  margin-top: 8px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: var(--muted);
+  margin: 21px 0;
+  font-size: 13px;
+}
+.divider:before,
+.divider:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.switch {
+  margin: 30px 0 0;
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .auth {
+    display: block;
+    padding: 12px;
+  }
+  .art {
+    align-items: flex-start;
+    position: relative;
+    padding: 22px;
+    border-radius: 20px;
+  }
+  .bowl {
+    position: absolute;
+    width: min(28%, 105px);
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+  }
+  .slogan {
+    font-size: 24px;
+    text-align: left;
+    margin-top: 12px;
+  }
+  .art p {
+    display: none;
+  }
+  .art .logo {
+    margin: 0;
+    font-size: 18px;
+  }
+  .logo img {
+    width: 28px;
+  }
+  .access {
+    padding: 35px 12px;
+  }
+  .subtitle {
+    margin-bottom: 20px;
+  }
+}

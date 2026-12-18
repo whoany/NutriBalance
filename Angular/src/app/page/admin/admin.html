@@ -1,0 +1,203 @@
+@if (passwordMode()) {
+  <section class="panel password">
+    <div class="emblem"><ui-icon name="shield-check" /></div>
+    <h1>{{ users.user()?.temporaryPassword ? 'Первый вход' : 'Смена пароля' }}</h1>
+    <p>
+      Задайте пароль администратора длиной от 12 до 128 символов. После смены пароля остальные сеансы
+      завершатся.
+    </p>
+    <form class="stack" [formGroup]="password" (ngSubmit)="savePassword()">
+      <label>
+        {{ users.user()?.temporaryPassword ? 'Временный пароль' : 'Текущий пароль' }}
+        <input
+          type="password"
+          formControlName="current"
+          autocomplete="current-password"
+          maxlength="128"
+        />
+      </label>
+      <label>
+        Новый пароль
+        <input type="password" formControlName="password" autocomplete="new-password" maxlength="128" />
+      </label>
+      <label>
+        Подтвердите новый пароль
+        <input type="password" formControlName="confirm" autocomplete="new-password" maxlength="128" />
+      </label>
+      @if (password.controls.password.value && password.controls.password.invalid) {
+        <div class="error">Введите не менее 12 символов</div>
+      } @else if (
+        password.controls.password.value && password.value.current === password.value.password
+      ) {
+        <div class="error">Придумайте новый пароль</div>
+      } @else if (
+        password.controls.confirm.value && password.value.password !== password.value.confirm
+      ) {
+        <div class="error">Пароли не совпадают</div>
+      }
+      <button
+        class="primary"
+        [disabled]="
+          users.busy() ||
+          password.invalid ||
+          password.value.password !== password.value.confirm ||
+          password.value.current === password.value.password
+        "
+      >
+        Сохранить пароль
+      </button>
+      @if (!users.user()?.temporaryPassword) {
+        <button
+          type="button"
+          class="link"
+          (click)="password.reset(); passwordMode.set(false); users.error.set('')"
+        >
+          Отмена
+        </button>
+      }
+    </form>
+  </section>
+} @else {
+  <div class="page-title">
+    <h1>Панель администратора</h1>
+    <button class="link" (click)="passwordMode.set(true)" [disabled]="users.busy()">
+      <ui-icon name="key-round" />
+      Сменить пароль
+    </button>
+  </div>
+  <div class="cards">
+    @for (stat of stats(); track stat.label) {
+      <div class="panel metric">
+        <span class="emblem"><ui-icon [name]="stat.icon" /></span>
+        <div>
+          <b>{{ loaded() ? stat.value : '—' }}</b>
+          <small>{{ stat.label }}</small>
+        </div>
+      </div>
+    }
+  </div>
+  <section class="panel directory">
+    <div class="row heading">
+      <h2>Пользователи</h2>
+      <button class="link" [disabled]="users.busy()" (click)="refresh()">
+        <ui-icon name="refresh-cw" />
+        Обновить
+      </button>
+    </div>
+    <div class="filters">
+      <div class="field">
+        <ui-icon name="search" />
+        <input
+          type="search"
+          aria-label="Поиск пользователей"
+          placeholder="Имя или электронная почта"
+          #search
+          (input)="query.set(search.value)"
+          [value]="query()"
+        />
+      </div>
+      <select aria-label="Статус доступа" #filter (change)="status.set(filter.value)" [value]="status()">
+        <option value="all">Все аккаунты</option>
+        <option value="active">С доступом</option>
+        <option value="blocked">Заблокированные</option>
+      </select>
+    </div>
+    @if (loaded()) {
+      <div class="grid columns-head" aria-hidden="true">
+        <span>Аккаунт</span>
+        <span>Доступ</span>
+        <span>Записи</span>
+        <span>Продукты</span>
+        <span>Действия</span>
+      </div>
+      @for (row of filtered(); track row.id) {
+        <article class="grid entry">
+          <div class="identity">
+            <span class="initial">{{ row.name.slice(0, 1).toUpperCase() }}</span>
+            <div>
+              <b>{{ row.name }}</b>
+              <small>{{ row.email }}</small>
+            </div>
+          </div>
+          <div class="state">
+            <span [class.blocked]="row.blocked">{{ row.blocked ? 'Заблокирован' : 'Активен' }}</span>
+          </div>
+          <div class="count">
+            <small>Записи</small>
+            {{ row.entries }}
+          </div>
+          <div class="count">
+            <small>Продукты</small>
+            {{ row.products }}
+          </div>
+          <div class="actions">
+            @if (row.role === 'admin') {
+              <span class="role">
+                <ui-icon name="shield-check" />
+                Администратор
+              </span>
+            } @else {
+              @if (!row.blocked) {
+                <button
+                  class="icon"
+                  title="Завершить сеансы"
+                  [attr.aria-label]="'Завершить сеансы — ' + row.email"
+                  [disabled]="users.busy()"
+                  (click)="ask(row, 'signout', dialog)"
+                >
+                  <ui-icon name="monitor-off" />
+                </button>
+              }
+              <button
+                class="secondary"
+                [class.danger]="!row.blocked"
+                [disabled]="users.busy()"
+                (click)="ask(row, row.blocked ? 'unblock' : 'block', dialog)"
+              >
+                <ui-icon [name]="row.blocked ? 'lock-open' : 'lock-keyhole'" />
+                {{ row.blocked ? labels.unblock : labels.block }}
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="empty">Нет подходящих аккаунтов. Измените запрос или фильтр.</p>
+      }
+    } @else {
+      <p class="empty">
+        {{
+          users.busy() ? 'Загрузка пользователей…' : 'Не удалось получить список. Нажмите «Обновить».'
+        }}
+      </p>
+    }
+    <small class="caption">
+      В статистику входят зарегистрированные аккаунты. Содержимое дневников скрыто.
+    </small>
+  </section>
+  <dialog #dialog aria-labelledby="confirm-title" (close)="pending.set(null)">
+    @if (pending(); as item) {
+      <h2 id="confirm-title">{{ labels[item.action] }}?</h2>
+      <p>
+        <b>{{ item.account.email }}</b>
+        <br />
+        @switch (item.action) {
+          @case ('block') {
+            Все сеансы завершатся. Вход будет закрыт до разблокировки. Данные сохранятся.
+          }
+          @case ('unblock') {
+            Пользователь снова сможет войти со своим паролем.
+          }
+          @case ('signout') {
+            Пользователю придётся снова войти на всех устройствах.
+          }
+        }
+      </p>
+      <div class="actions">
+        <button autofocus class="secondary" (click)="dialog.close()">Отмена</button>
+        <button class="primary" [class.destructive]="item.action === 'block'" (click)="confirm(dialog)">
+          {{ labels[item.action] }}
+        </button>
+      </div>
+    }
+  </dialog>
+}

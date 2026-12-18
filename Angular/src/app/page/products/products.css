@@ -1,0 +1,21 @@
+.product {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.details {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.icon {
+  color: var(--green);
+  background: var(--soft);
+}
+.icon:hover {
+  background: #d6eddd;
+}

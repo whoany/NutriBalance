@@ -1,0 +1,65 @@
+<section class="panel">
+  <h2>Приёмы пищи</h2>
+  @for (group of r.groups(); track group.name; let i = $index) {
+    <div class="meal">
+      <div class="row meal-name">
+        <div class="name">
+          <span [class]="'tile c' + i"><ui-icon [name]="icons[i]" /></span>
+          {{ group.name }}
+        </div>
+        <div class="name">
+          <span class="kcal">{{ fmt(group.sum.kcal) }} ккал</span>
+          <button
+            class="icon plus"
+            [attr.aria-label]="'Добавить в раздел ' + group.name"
+            (click)="choose.emit(i)"
+          >
+            <ui-icon name="plus" />
+          </button>
+        </div>
+      </div>
+      @for (item of group.items; track item.id) {
+        <div class="item">
+          <div class="title">{{ item.product.name }}</div>
+          @if (editing() === item.id) {
+            <input
+              type="number"
+              aria-label="Новая масса"
+              #mass
+              [value]="item.weight"
+              min="1"
+              max="10000"
+              (keydown.enter)="edit(item.id, mass.valueAsNumber)"
+            />
+            <button
+              class="icon plus"
+              aria-label="Сохранить массу"
+              (click)="edit(item.id, mass.valueAsNumber)"
+            >
+              <ui-icon name="check" />
+            </button>
+            <button class="icon" aria-label="Отменить" (click)="editing.set('')">
+              <ui-icon name="x" />
+            </button>
+          } @else {
+            <button class="weight" title="Изменить массу" (click)="editing.set(item.id)">
+              {{ item.weight }} г
+              <ui-icon name="pencil" />
+            </button>
+            <span>{{ fmt(item.values.kcal) }} ккал</span>
+            <button
+              class="icon trash"
+              [attr.aria-label]="'Удалить ' + item.product.name"
+              (click)="remove(item.id)"
+              [disabled]="r.users.busy()"
+            >
+              <ui-icon name="trash-2" />
+            </button>
+          }
+        </div>
+      } @empty {
+        <button class="link empty" (click)="choose.emit(i)">Добавить первый продукт</button>
+      }
+    </div>
+  }
+</section>

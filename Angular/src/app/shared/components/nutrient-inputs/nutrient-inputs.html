@@ -1,0 +1,15 @@
+<div class="two" [formGroup]="form">
+  @for (f of fields; track f.key) {
+    <label>
+      {{ f.label }}, {{ f.unit }}
+      <input
+        type="number"
+        step="0.1"
+        [min]="goals ? 0.1 : 0"
+        [max]="f.key === 'kcal' ? (goals ? 20000 : 1000) : goals ? 5000 : 100"
+        [formControlName]="f.key"
+        placeholder="0"
+      />
+    </label>
+  }
+</div>
