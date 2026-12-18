@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Param, Post, Put, Req } from '@nestjs/common'
 import type { Request } from 'express';
 import { randomUUID } from 'node:crypto';
 import {
-  Account,
+  Product,
   Entry,
   Nutrients,
   Preset,
@@ -11,7 +11,6 @@ import {
   updateGoals,
 } from '../shared/database/models';
 import { UsersService } from '../users/users.service';
-
 
 interface Portion {
   productId: string;
@@ -44,7 +43,9 @@ export class RationsController {
   add(@Req() req: Request, @Body() data: ManualEntry) {
     return this.users.change(req, (user) => {
       check(validDate(data?.date));
-      user.entries.push(this.createEntry(user, data.date, data));
+      const products = this.users.products(user);
+      const entry = this.createEntry(products, data.date, data);
+      user.entries.push(entry);
     });
   }
 
@@ -57,12 +58,12 @@ export class RationsController {
       const saved = user.entries.filter((entry) => entry.date === plan.date);
       this.checkDay(saved, plan.existing);
 
-
+      const products = this.users.products(user);
       const additions: Entry[] = [];
       for (const item of plan.items) {
         const occupied = saved.some((entry) => entry.meal === item?.meal);
         check(!occupied, 'Приём пищи уже заполнен');
-        additions.push(this.createEntry(user, plan.date, item));
+        additions.push(this.createEntry(products, plan.date, item));
       }
 
       updateGoals(user, plan.goals, plan.preset);
@@ -96,16 +97,14 @@ export class RationsController {
     );
   }
 
-
-  private createEntry(user: Account, date: string, item: Portion): Entry {
+  private createEntry(products: Product[], date: string, item: Portion): Entry {
     check(item && [0, 1, 2, 3].includes(item.meal));
     const { productId, meal, weight } = item;
-    const product = this.users.products(user).find((product) => product.id === productId);
-    check(product, 'Продукт отсутствует в каталоге');
+    const inCatalog = products.some((product) => product.id === productId);
+    check(inCatalog, 'Продукт отсутствует в каталоге');
     this.checkWeight(weight);
     return { id: randomUUID(), date, meal, productId, weight };
   }
-
 
   private checkDay(saved: Entry[], existing: SavedPortion[]) {
     const message = 'Рацион изменился. Обновите страницу и повторите подбор.';

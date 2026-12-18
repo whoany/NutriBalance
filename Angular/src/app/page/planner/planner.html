@@ -205,9 +205,7 @@
             <ui-icon name="utensils" />
             Показать меню
           </button>
-          <button class="secondary" [disabled]="users.busy()" (click)="save(false)">
-            Сохранить цели
-          </button>
+          <button class="secondary" (click)="saveGoals()">Сохранить цели</button>
         </div>
         <small>Цели действуют для всех дат. Меню добавляется отдельно.</small>
       } @else {
@@ -405,7 +403,7 @@
               </div>
             }
           </div>
-          <button class="primary" [disabled]="users.busy()" (click)="save(true)">
+          <button class="primary" (click)="saveMenu()">
             <ui-icon name="calendar-plus" />
             Сохранить цели и меню
           </button>

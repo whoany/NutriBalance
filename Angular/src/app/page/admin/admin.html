@@ -38,7 +38,6 @@
       <button
         class="primary"
         [disabled]="
-          users.busy() ||
           password.invalid ||
           password.value.password !== password.value.confirm ||
           password.value.current === password.value.password
@@ -60,7 +59,7 @@
 } @else {
   <div class="page-title">
     <h1>Панель администратора</h1>
-    <button class="link" (click)="passwordMode.set(true)" [disabled]="users.busy()">
+    <button class="link" (click)="passwordMode.set(true)">
       <ui-icon name="key-round" />
       Сменить пароль
     </button>
@@ -70,7 +69,7 @@
       <div class="panel metric">
         <span class="emblem"><ui-icon [name]="stat.icon" /></span>
         <div>
-          <b>{{ loaded() ? stat.value : '—' }}</b>
+          <b>{{ accounts() ? stat.value : '—' }}</b>
           <small>{{ stat.label }}</small>
         </div>
       </div>
@@ -79,7 +78,7 @@
   <section class="panel directory">
     <div class="row heading">
       <h2>Пользователи</h2>
-      <button class="link" [disabled]="users.busy()" (click)="refresh()">
+      <button class="link" (click)="refresh()">
         <ui-icon name="refresh-cw" />
         Обновить
       </button>
@@ -102,7 +101,7 @@
         <option value="blocked">Заблокированные</option>
       </select>
     </div>
-    @if (loaded()) {
+    @if (accounts()) {
       <div class="grid columns-head" aria-hidden="true">
         <span>Аккаунт</span>
         <span>Доступ</span>
@@ -142,7 +141,6 @@
                   class="icon"
                   title="Завершить сеансы"
                   [attr.aria-label]="'Завершить сеансы — ' + row.email"
-                  [disabled]="users.busy()"
                   (click)="ask(row, 'signout', dialog)"
                 >
                   <ui-icon name="monitor-off" />
@@ -151,7 +149,6 @@
               <button
                 class="secondary"
                 [class.danger]="!row.blocked"
-                [disabled]="users.busy()"
                 (click)="ask(row, row.blocked ? 'unblock' : 'block', dialog)"
               >
                 <ui-icon [name]="row.blocked ? 'lock-open' : 'lock-keyhole'" />
@@ -165,9 +162,7 @@
       }
     } @else {
       <p class="empty">
-        {{
-          users.busy() ? 'Загрузка пользователей…' : 'Не удалось получить список. Нажмите «Обновить».'
-        }}
+        Список пользователей ещё не загружен. Нажмите «Обновить» для повторной загрузки.
       </p>
     }
     <small class="caption">

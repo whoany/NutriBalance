@@ -2,8 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 
-
-async function busy(port: number) {
+async function portInUse(port: number) {
   const probe = createServer();
   try {
     probe.listen(port, '127.0.0.1');
@@ -20,7 +19,7 @@ async function start() {
   const port = Number(process.env.PORT || 3000);
   const jsonPort = Number(process.env.JSON_PORT || 3001);
   if (port && port === jsonPort) throw new Error('Для сайта и JSON Server нужны разные порты.');
-  if (port && (await busy(port))) {
+  if (port && (await portInUse(port))) {
     const url = 'http://127.0.0.1:' + port;
     const site = await fetch(url, {
       method: 'HEAD',
@@ -33,7 +32,7 @@ async function start() {
     }
     throw new Error('Порт сайта ' + port + ' занят. Измените PORT.');
   }
-  if (jsonPort && (await busy(jsonPort))) {
+  if (jsonPort && (await portInUse(jsonPort))) {
     throw new Error(
       'Порт JSON Server ' + jsonPort + ' занят. Задайте JSON_PORT=0 для автоматического выбора.',
     );

@@ -2,6 +2,8 @@ import { Component, computed, inject, signal, ElementRef, ViewChild } from '@ang
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { portion } from '../../shared/services/calculation';
+import { UserService } from '../../shared/services/user.service';
 import { RationService } from '../../shared/services/ration.service';
 import { Product, fmt, meals, fields } from '../../shared/interfaces/interfaces';
 import { Icon } from '../../shared/components/icon/icon';
@@ -12,12 +14,13 @@ import { Icon } from '../../shared/components/icon/icon';
   styleUrl: './block-product.css',
 })
 export class BlockProduct {
-  r = inject(RationService);
+  ration = inject(RationService);
+  private users = inject(UserService);
   fmt = fmt;
   fields = fields;
   meals = meals;
   @ViewChild('search') search!: ElementRef<HTMLInputElement>;
-  chosen = signal<Product | undefined>(this.r.products.index().get(this.r.preselected()));
+  chosen = signal<Product | undefined>(this.ration.products.index().get(this.ration.preselected()));
   form = inject(FormBuilder).nonNullable.group({
     text: [this.chosen()?.name || ''],
     weight: [
@@ -30,14 +33,15 @@ export class BlockProduct {
     initialValue: this.form.controls.text.value,
   });
   weight = toSignal(this.form.controls.weight.valueChanges, { initialValue: 100 });
-  matches = computed(() => this.r.products.search(this.query()));
+  matches = computed(() => this.ration.products.search(this.query()));
   preview = computed(() => {
-    const p = this.chosen();
-    const w = this.weight();
-    return p && Number.isInteger(w) && w > 0 && w <= 10000 ? this.r.nutrition.portion(p, w) : null;
+    const product = this.chosen();
+    const weight = this.weight();
+    if (!product || this.form.controls.weight.invalid) return null;
+    return portion(product, weight);
   });
   constructor() {
-    this.r.preselected.set('');
+    this.ration.preselected.set('');
   }
   focus(meal: number) {
     this.form.controls.meal.setValue(meal);
@@ -45,25 +49,24 @@ export class BlockProduct {
     this.search.nativeElement.select();
     this.search.nativeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
-  pick(p?: Product) {
-    this.chosen.set(p);
-    this.form.controls.text.setValue(p?.name || '');
+  pick(product?: Product) {
+    this.chosen.set(product);
+    this.form.controls.text.setValue(product?.name || '');
   }
+
   async save() {
-    const p = this.chosen();
-    if (!p || !this.preview() || this.form.invalid) return;
+    const product = this.chosen();
+    if (!product || this.form.invalid) return;
+
     const { weight, meal } = this.form.getRawValue();
-    if (
-      await this.r.users.update('rations', 'POST', {
-        productId: p.id,
-        weight,
-        meal,
-        date: this.r.date(),
-      })
-    ) {
-      this.r.users.notify('Продукт добавлен в рацион');
-      this.pick();
-      this.form.controls.weight.setValue(100);
+    const entry = { productId: product.id, weight, meal, date: this.ration.date() };
+    this.pick();
+    const saved = await this.users.update('POST', 'rations', entry);
+    if (!saved) {
+      if (!this.query()) this.pick(product);
+      return;
     }
+    if (!this.query()) this.form.controls.weight.setValue(100);
+    this.users.notify('Продукт добавлен в рацион');
   }
 }

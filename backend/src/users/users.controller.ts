@@ -72,7 +72,8 @@ export class UsersController {
         data.password.length <= 128,
     );
 
-    const user = await this.db.find(data.email.toLowerCase());
+    const email = data.email.toLowerCase();
+    const user = await this.db.find(email);
     check(user && matches(user, data.password), 'Неверный адрес или пароль');
     return this.users.start(req, res, user);
   }

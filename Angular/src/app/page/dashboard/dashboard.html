@@ -37,13 +37,7 @@
           <small>Управление сайтом</small>
         }
       </div>
-      <button
-        class="icon"
-        aria-label="Выйти"
-        title="Выйти"
-        (click)="auth.submit('logout')"
-        [disabled]="users.busy()"
-      >
+      <button class="icon" aria-label="Выйти" title="Выйти" (click)="auth.logout()">
         <ui-icon name="log-out" />
       </button>
     </div>

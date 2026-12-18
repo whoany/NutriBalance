@@ -11,12 +11,12 @@ import { NutrientInputs } from '../../shared/components/nutrient-inputs/nutrient
   styleUrl: './products.css',
 })
 export class Products {
-  r = inject(RationService);
+  ration = inject(RationService);
   router = inject(Router);
   query = signal('');
   fmt = fmt;
   fields = fields;
-  results = computed(() => this.r.products.search(this.query()));
+  results = computed(() => this.ration.products.search(this.query()));
   form = inject(FormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
     kcal: [null, Validators.required],
@@ -25,15 +25,15 @@ export class Products {
     carbs: [null, Validators.required],
   });
   use(id: string) {
-    this.r.preselected.set(id);
+    this.ration.preselected.set(id);
     void this.router.navigateByUrl('/');
   }
   async save() {
     if (this.form.invalid) return;
-    if (await this.r.users.update('products', 'POST', this.form.getRawValue())) {
+    if (await this.ration.users.update('POST', 'products', this.form.getRawValue())) {
       this.query.set('');
       this.form.reset();
-      this.r.users.notify('Продукт добавлен в каталог');
+      this.ration.users.notify('Продукт добавлен в каталог');
       window.scrollTo(0, 0);
     }
   }

@@ -56,7 +56,7 @@
   @if (auth.users.error()) {
     <div class="error" role="alert">{{ auth.users.error() }}</div>
   }
-  <button class="primary" [disabled]="auth.users.busy()">
+  <button class="primary">
     Зарегистрироваться
     <ui-icon name="arrow-right" />
   </button>

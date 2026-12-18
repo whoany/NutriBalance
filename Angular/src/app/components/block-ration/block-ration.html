@@ -1,6 +1,6 @@
 <section class="panel">
   <h2>Приёмы пищи</h2>
-  @for (group of r.groups(); track group.name; let i = $index) {
+  @for (group of ration.groups(); track group.name; let i = $index) {
     <div class="meal">
       <div class="row meal-name">
         <div class="name">
@@ -51,7 +51,6 @@
               class="icon trash"
               [attr.aria-label]="'Удалить ' + item.product.name"
               (click)="remove(item.id)"
-              [disabled]="r.users.busy()"
             >
               <ui-icon name="trash-2" />
             </button>

@@ -12,7 +12,7 @@
         #search
       />
     </div>
-    <p>Пищевая ценность на 100 г · {{ results().length }} из {{ r.products.products().length }}</p>
+    <p>Пищевая ценность на 100 г · {{ results().length }} из {{ ration.products.products().length }}</p>
     @for (p of results(); track p.id) {
       <div class="product row">
         <div>
@@ -50,7 +50,7 @@
           Заполните все поля. Допустимо от 0 до 1000 ккал и от 0 до 100 г каждого нутриента.
         </div>
       }
-      <button class="primary" [disabled]="r.users.busy()">
+      <button class="primary">
         <ui-icon name="plus" />
         Добавить в каталог
       </button>

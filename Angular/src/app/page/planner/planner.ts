@@ -23,8 +23,8 @@ import { generateMenu, Menu, Serving, recentProducts } from '../../shared/servic
 })
 export class Planner {
   private router = inject(Router);
-  private r = inject(RationService);
-  users = this.r.users;
+  private ration = inject(RationService);
+  users = this.ration.users;
   private user = this.users.user()!;
   readonly presets = presets;
   readonly levels = levels;
@@ -37,7 +37,7 @@ export class Planner {
     return { unique, repeated: ids.length - unique };
   });
   readonly display = displayDate;
-  readonly selectedDay = this.r.date();
+  readonly selectedDay = this.ration.date();
   private occupiedDates = new Set(this.user.entries.map((e) => e.date));
   readonly freeDay = this.findFreeDay();
   private selectedMode = signal<Preset>(this.user.preset ?? 'balance');
@@ -77,14 +77,16 @@ export class Planner {
     const v = this.result();
     return typeof v === 'string' ? null : v;
   });
-  readonly existing = computed(() => this.r.entries().filter((e) => e.date === this.date()));
-  readonly recent = computed(() => recentProducts(this.r.entries(), this.date()));
+  readonly existing = computed(() => this.ration.entries().filter((e) => e.date === this.date()));
+  readonly recent = computed(() => recentProducts(this.ration.entries(), this.date()));
   readonly canShuffle = computed(() =>
     this.menu()?.dishes.some((d) => !d.existing && !this.locks().includes(d.meal)),
   );
-  readonly canApply = computed(
-    () => !!this.menu() && !this.menu()?.warning && this.menu()?.dishes.some((d) => !d.existing),
-  );
+  readonly canApply = computed(() => {
+    const menu = this.menu();
+    if (!menu || menu.warning) return false;
+    return menu.dishes.some((dish) => !dish.existing);
+  });
   readonly example = signal(this.user.demo && !this.users.parameters);
   readonly descriptions = [
     'В основном сидя, мало ходьбы',
@@ -159,17 +161,23 @@ export class Planner {
       this.menu.set(null);
       return;
     }
-    const recorded: Serving[][] = meals.map((_, meal) =>
-      this.existing()
-        .filter((e) => e.meal === meal)
-        .map((e) => ({ product: e.product, weight: e.weight })),
-    );
+    const recorded: Serving[][] = meals.map(() => []);
+    for (const entry of this.existing()) {
+      recorded[entry.meal].push({ product: entry.product, weight: entry.weight });
+    }
+    const preferences = {
+      vegetarian: this.vegetarian(),
+      noNuts: this.noNuts(),
+      soft: this.soft(),
+      recent: this.recent(),
+    };
+    const previous = reshuffle ? this.menu()?.dishes : [];
     const next = generateMenu(
       stats.goals,
-      this.r.products.index(),
+      this.ration.products.index(),
       recorded,
-      { vegetarian: this.vegetarian(), noNuts: this.noNuts(), soft: this.soft(), recent: this.recent() },
-      reshuffle ? this.menu()?.dishes : [],
+      preferences,
+      previous,
       this.locks(),
       swap,
       this.seen,
@@ -192,25 +200,40 @@ export class Planner {
       items.includes(meal) ? items.filter((i) => i !== meal) : [...items, meal],
     );
   }
-  async save(withMenu: boolean) {
+
+  async saveGoals() {
     const stats = this.stats();
-    if (!stats || this.users.busy() || (withMenu && !this.canApply())) return;
-    const preset = this.mode();
+    if (!stats) return;
+    const goals = { ...stats.goals, preset: this.mode() };
+    const saved = await this.users.update('PUT', 'users/goals', goals);
+    if (saved) this.users.notify('Цели сохранены');
+  }
+
+  async saveMenu() {
+    const stats = this.stats();
+    const menu = this.menu();
+    if (!stats || !menu || !this.canApply()) return;
+
+    const items = [];
+    for (const dish of menu.dishes) {
+      if (dish.existing) continue;
+      for (const serving of dish.items) {
+        items.push({
+          meal: dish.meal,
+          productId: serving.product.id,
+          weight: serving.weight,
+        });
+      }
+    }
+
+    const existing = this.existing().map((entry) => ({ id: entry.id, weight: entry.weight }));
     const date = this.date();
-    const { goals } = stats;
-    if (!withMenu) {
-      if (await this.users.update('users/goals', 'PUT', { ...goals, preset }))
-        this.users.notify('Цели сохранены');
-      return;
-    }
-    const items = this.menu()!
-      .dishes.filter((d) => !d.existing)
-      .flatMap((d) => d.items.map((s) => ({ meal: d.meal, productId: s.product.id, weight: s.weight })));
-    const existing = this.existing().map(({ id, weight }) => ({ id, weight }));
-    if (await this.users.update('rations/plan', 'POST', { preset, date, goals, items, existing })) {
-      this.r.date.set(date);
-      this.users.notify('Цели сохранены, меню добавлено');
-      await this.router.navigateByUrl('/');
-    }
+    const plan = { preset: this.mode(), date, goals: stats.goals, items, existing };
+    const saved = await this.users.update('POST', 'rations/plan', plan);
+    if (!saved) return;
+
+    this.ration.date.set(date);
+    this.users.notify('Цели сохранены, меню добавлено');
+    await this.router.navigateByUrl('/');
   }
 }

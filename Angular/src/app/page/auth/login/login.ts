@@ -22,6 +22,6 @@ export class Login {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
-    void this.auth.submit('login', this.form.getRawValue());
+    void this.auth.login(this.form.getRawValue());
   }
 }

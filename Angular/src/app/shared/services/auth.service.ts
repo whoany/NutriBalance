@@ -1,27 +1,46 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from './user.service';
-import { localDate } from '../interfaces/interfaces';
+import { localDate, User } from '../interfaces/interfaces';
 import { RationService } from './ration.service';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   users = inject(UserService);
   private router = inject(Router);
   private ration = inject(RationService);
-  async submit(action: 'login' | 'register' | 'demo' | 'logout', data: unknown = {}) {
-    if (
-      await this.users.update(
-        'users/' + action,
-        'POST',
-        action === 'demo' ? { date: localDate() } : data,
-      )
-    ) {
-      this.ration.date.set(localDate());
-      this.ration.preselected.set('');
-      this.users.notice.set('');
-      await this.router.navigateByUrl(
-        action === 'logout' ? '/auth/login' : this.users.user()?.role === 'admin' ? '/admin' : '/',
-      );
-    }
+
+  async login(data: unknown) {
+    const user = await this.users.request<User>('POST', 'users/login', data);
+    if (user) this.openAccount(user);
+  }
+
+  async register(data: unknown) {
+    const user = await this.users.request<User>('POST', 'users/register', data);
+    if (user) this.openAccount(user);
+  }
+
+  async demo() {
+    const user = await this.users.request<User>('POST', 'users/demo', { date: localDate() });
+    if (user) this.openAccount(user);
+  }
+
+  private openAccount(user: User) {
+    this.users.user.set(user);
+    this.users.parameters = undefined;
+    this.users.notice.set('');
+    this.ration.date.set(localDate());
+    this.ration.preselected.set('');
+    const page = user.role === 'admin' ? '/admin' : '/';
+    void this.router.navigateByUrl(page);
+  }
+
+  async logout() {
+    const result = await this.users.request('POST', 'users/logout');
+    if (!result) return;
+    this.users.user.set(null);
+    this.users.parameters = undefined;
+    this.users.notice.set('');
+    await this.router.navigateByUrl('/auth/login');
   }
 }

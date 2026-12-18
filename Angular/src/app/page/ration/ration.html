@@ -1,8 +1,8 @@
 <div class="page-title">
   <h1>Мой рацион</h1>
   <div class="dates">
-    @if (now() !== r.date()) {
-      <button class="link" (click)="r.date.set(now())">Сегодня</button>
+    @if (now() !== ration.date()) {
+      <button class="link" (click)="ration.date.set(now())">Сегодня</button>
     }
     <div class="picker">
       <button aria-label="Предыдущий день" class="icon" (click)="shift(-1)">
@@ -10,11 +10,11 @@
       </button>
       <label class="calendar">
         <ui-icon name="calendar-days" />
-        {{ now() === r.date() ? 'Сегодня, ' : '' }}{{ display(r.date()) }}
+        {{ now() === ration.date() ? 'Сегодня, ' : '' }}{{ display(ration.date()) }}
         <input
           type="date"
           aria-label="Дата рациона"
-          [value]="r.date()"
+          [value]="ration.date()"
           min="1000-01-01"
           max="9999-12-31"
           (click)="dateInput.showPicker?.()"
@@ -28,9 +28,10 @@
     </div>
   </div>
 </div>
-@if (r.users.user(); as u) {
-  @let sum = r.summary();
-  @let pct = r.nutrition.percent(sum.kcal, u.goals.kcal);
+@if (ration.users.user(); as u) {
+  @let sum = ration.summary();
+  @let energy = +sum.kcal.toFixed(1);
+  @let pct = percent(energy, u.goals.kcal);
   <section class="overview">
     <div class="energy">
       <div class="ring" [style.--progress]="width(pct) + '%'" [class.high]="pct > 100">
@@ -49,8 +50,8 @@
         <div class="remaining">
           {{
             pct > 100
-              ? 'Сверх цели ' + fmt(sum.kcal - u.goals.kcal)
-              : 'Осталось ' + fmt(u.goals.kcal - sum.kcal)
+              ? 'Сверх цели ' + fmt(energy - u.goals.kcal)
+              : 'Осталось ' + fmt(u.goals.kcal - energy)
           }}
           ккал
         </div>
@@ -62,7 +63,7 @@
         <a routerLink="/profile" class="link">Мои цели</a>
       </div>
       @for (f of fields; track f.key) {
-        @let ratio = r.nutrition.percent(sum[f.key], u.goals[f.key]);
+        @let ratio = percent(sum[f.key], u.goals[f.key]);
         <div class="macro" [class]="f.key">
           <div class="badge"><ui-icon [name]="f.icon" /></div>
           <div>

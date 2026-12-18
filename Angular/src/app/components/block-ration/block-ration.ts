@@ -10,17 +10,18 @@ import { Icon } from '../../shared/components/icon/icon';
 })
 export class BlockRation {
   @Output() choose = new EventEmitter<number>();
-  r = inject(RationService);
+  ration = inject(RationService);
   fmt = fmt;
   icons = ['sunrise', 'sun', 'moon', 'apple'];
   editing = signal('');
   async edit(id: string, weight: number) {
-    if (await this.r.users.update('rations/' + id, 'PUT', { weight })) {
+    if (await this.ration.users.update('PUT', 'rations/' + id, { weight })) {
       this.editing.set('');
-      this.r.users.notify('Масса обновлена');
+      this.ration.users.notify('Масса обновлена');
     }
   }
   async remove(id: string) {
-    if (await this.r.users.update('rations/' + id, 'DELETE')) this.r.users.notify('Запись удалена');
+    if (await this.ration.users.update('DELETE', 'rations/' + id))
+      this.ration.users.notify('Запись удалена');
   }
 }

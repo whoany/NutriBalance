@@ -11,7 +11,6 @@ export class UsersService {
   constructor(private db: DatabaseService) {}
   private sessions = new Map<string, { user: Account; until: number }>();
 
-
   private token(req: Request) {
     const cookies = req.headers.cookie || '';
     for (const cookie of cookies.split(';')) {
@@ -35,14 +34,14 @@ export class UsersService {
 
   private active(user: Account) {
     if (user.blocked) throw new UnauthorizedException('Доступ к аккаунту заблокирован');
-    return user;
   }
 
   async admin(req: Request) {
     const session = this.current(req);
     if (session.demo || session.role !== 'admin')
       throw new ForbiddenException('Требуются права администратора');
-    const user = this.active(await this.db.get(session.id));
+    const user = await this.db.get(session.id);
+    this.active(user);
     if (user.role !== 'admin' || user.temporaryPassword || session.temporaryPassword)
       throw new ForbiddenException('Требуется действующий аккаунт администратора');
     return user;
@@ -86,9 +85,9 @@ export class UsersService {
     const user = this.current(req);
     if (user.demo) return this.view(user);
     const account = await this.db.get(user.id);
-    return this.view(this.active(account));
+    this.active(account);
+    return this.view(account);
   }
-
 
   async change(req: Request, edit: (user: Account) => void) {
     const user = this.current(req);
@@ -107,7 +106,6 @@ export class UsersService {
   products(user: Account) {
     return [...user.products, ...catalog];
   }
-
 
   view(user: Account) {
     const { name, email, goals, preset, entries, demo } = user;

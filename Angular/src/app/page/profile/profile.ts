@@ -17,7 +17,7 @@ export class Profile {
   });
   async save() {
     if (this.form.invalid) return;
-    if (await this.users.update('users/goals', 'PUT', this.form.getRawValue()))
+    if (await this.users.update('PUT', 'users/goals', this.form.getRawValue()))
       this.users.notify('Цели сохранены');
   }
 }

@@ -2,26 +2,31 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { localDate, meals } from '../interfaces/interfaces';
 import { UserService } from './user.service';
 import { ProductService } from './product.service';
-import { NutritionService } from './nutrition.service';
+import { portion, total } from './calculation';
 @Injectable({ providedIn: 'root' })
 export class RationService {
   users = inject(UserService);
   products = inject(ProductService);
-  nutrition = inject(NutritionService);
   date = signal(localDate());
   preselected = signal('');
-  entries = computed(() =>
-    (this.users.user()?.entries || []).map((e) => {
-      const product = this.products.index().get(e.productId)!;
-      return { ...e, product, values: this.nutrition.portion(product, e.weight) };
-    }),
-  );
-  today = computed(() => this.entries().filter((e) => e.date === this.date()));
-  summary = computed(() => this.nutrition.total(this.today().map((e) => e.values)));
+  entries = computed(() => {
+    const records = this.users.user()?.entries ?? [];
+    const products = this.products.index();
+    return records.map((entry) => {
+      const product = products.get(entry.productId)!;
+      const values = portion(product, entry.weight);
+      return { ...entry, product, values };
+    });
+  });
+
+  today = computed(() => this.entries().filter((entry) => entry.date === this.date()));
+  summary = computed(() => total(this.today().map((entry) => entry.values)));
+
   groups = computed(() =>
-    meals.map((name, i) => {
-      const items = this.today().filter((e) => e.meal === i);
-      return { name, items, sum: this.nutrition.total(items.map((e) => e.values)) };
+    meals.map((name, meal) => {
+      const items = this.today().filter((entry) => entry.meal === meal);
+      const sum = total(items.map((entry) => entry.values));
+      return { name, items, sum };
     }),
   );
 }

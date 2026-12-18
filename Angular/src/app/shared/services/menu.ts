@@ -26,7 +26,6 @@ interface Recipe {
   name: string;
   foods: Record<string, number>;
 }
-
 const recipes: Recipe[][] = [
   [
     { name: 'Овсянка с бананом и йогуртом', foods: { oat: 230, banana: 110, yogurt: 170, almond: 18 } },
@@ -129,7 +128,6 @@ const recipes: Recipe[][] = [
     { name: 'Творог с малиной и киви', foods: { curd: 135, raspberry: 75, kiwi: 100 } },
   ],
 ];
-
 const softRecipes: Recipe[][] = [
   [
     { name: 'Мягкая овсянка с банановым пюре', foods: { oat: 160, banana: 70, yogurt: 55, oil: 3 } },
@@ -191,15 +189,15 @@ function sum(dishes: Dish[]) {
   return valuesFor(dishes.flatMap((d) => d.items));
 }
 function options(meal: number, prefs: Preferences) {
-  return (prefs.soft ? softRecipes : recipes)[meal].filter(
-    (r) =>
-      !(
-        prefs.vegetarian &&
-        ['salmon', 'chicken', 'beef', 'turkey', 'cod', 'tuna', 'shrimp'].some((k) => r.foods[k])
-      ) && !(prefs.noNuts && (r.foods['almond'] || r.foods['walnut'])),
-  );
+  const available = prefs.soft ? softRecipes[meal] : recipes[meal];
+  const meatAndFish = ['salmon', 'chicken', 'beef', 'turkey', 'cod', 'tuna', 'shrimp'];
+  return available.filter((recipe) => {
+    const foods = recipe.foods;
+    if (prefs.noNuts && (foods['almond'] || foods['walnut'])) return false;
+    if (prefs.vegetarian && meatAndFish.some((id) => foods[id])) return false;
+    return true;
+  });
 }
-
 export function recentProducts(entries: Pick<Entry, 'date' | 'productId'>[], date: string) {
   const end = Date.parse(date);
   const recent = new Map<string, number>();
@@ -214,8 +212,6 @@ export function recentProducts(entries: Pick<Entry, 'date' | 'productId'>[], dat
   }
   return recent;
 }
-
-
 
 function fit(items: Serving[], target: number) {
   const delta = target - items.reduce((v, i) => v + i.product.kcal * i.weight, 0);
@@ -265,7 +261,9 @@ function scale(
   const ratio = target / (100 * valuesFor(items).kcal);
   if (ratio < 0.25 || ratio > 2.85) return null;
   for (const item of items) {
-    const step = !small && item.product.id === 'egg' ? 50 : item.product.id === 'oil' ? 1 : 5;
+    let step = 5;
+    if (item.product.id === 'oil') step = 1;
+    if (item.product.id === 'egg' && !small) step = 50;
     item.weight = Math.max(step, Math.round((item.weight * ratio) / step) * step);
   }
   if (!fit(items, target)) return null;
@@ -309,33 +307,51 @@ export function generateMenu(
       'С учётом записанных порций точная цель недостижима с шагом в один грамм. Измените порции или выберите другую дату.',
     );
 
-
   let remaining = cents;
-  const previousIds = new Set(previous.flatMap((d) => d.items.map((i) => i.product.id)));
-  const candidates = free.map((i, index) => {
-    const target =
-      index === free.length - 1 ? remaining : Math.round((left * shares[i]) / fraction) * 100;
+  const previousIds = new Set(previous.flatMap((dish) => dish.items.map((item) => item.product.id)));
+  const candidates: Candidate[][] = [];
+  const small = prefs.soft || goals.kcal < 1500;
+  for (const meal of free) {
+    const isLast = meal === free[free.length - 1];
+    const target = isLast ? remaining : Math.round((left * shares[meal]) / fraction) * 100;
     remaining -= target;
-    return options(i, prefs)
-      .filter(
-        (r) => r.name !== previous[i]?.name && Object.keys(r.foods).every((id) => products.has(id)),
-      )
-      .map((r) => scale(r, i, target, products, !!prefs.soft || goals.kcal < 1500))
-      .filter((d): d is Dish => !!d)
-      .map((dish) => {
-        let cost = seen[i]?.includes(dish.name) ? 0.28 : 0;
-        for (const { product } of dish.items) {
-          const id = product.id;
-          cost += 0.055 * (prefs.recent?.get(id) ?? 0);
-          if (previousIds.has(id)) cost += 0.065;
-        }
-        return { dish, cost };
-      });
-  });
-  if (candidates.some((pool) => !pool.length))
-    return incomplete('Точно подобрать порции не удалось. Измените фильтры или выберите другой день.');
 
+    const choices: Candidate[] = [];
+    for (const recipe of options(meal, prefs)) {
+      if (recipe.name === previous[meal]?.name) continue;
+      if (Object.keys(recipe.foods).some((id) => !products.has(id))) continue;
 
+      const dish = scale(recipe, meal, target, products, small);
+      if (!dish) continue;
+
+      let cost = seen[meal]?.includes(dish.name) ? 0.28 : 0;
+      for (const item of dish.items) {
+        const id = item.product.id;
+        cost += 0.055 * (prefs.recent?.get(id) ?? 0);
+        if (previousIds.has(id)) cost += 0.065;
+      }
+      choices.push({ dish, cost });
+    }
+
+    if (!choices.length) {
+      return incomplete('Точно подобрать порции не удалось. Измените фильтры или выберите другой день.');
+    }
+    candidates.push(choices);
+  }
+
+  const dishes = chooseMenu(candidates, fixed, fixedValues, goals);
+  const values = sum(dishes);
+  if (Math.round(values.kcal * 1000) !== Math.round(goals.kcal * 1000))
+    return incomplete('Нет варианта с точной калорийностью. Измените фильтры или выберите другую дату.');
+  return { dishes, values, warning: '' };
+}
+
+interface Candidate {
+  dish: Dish;
+  cost: number;
+}
+
+function chooseMenu(candidates: Candidate[][], fixed: Dish[], fixedValues: Nutrients, goals: Nutrients) {
   const used = new Set(fixed.flatMap((d) => d.items.map((i) => i.product.id)));
   const selected: Dish[] = [];
   let bestScore = Infinity;
@@ -373,9 +389,5 @@ export function generateMenu(
     }
   }
   choose(0, 0, fixedValues.protein, fixedValues.fat, fixedValues.carbs);
-  const dishes = best.sort((a, b) => a.meal - b.meal);
-  const values = sum(dishes);
-  if (Math.round(values.kcal * 1000) !== Math.round(goals.kcal * 1000))
-    return incomplete('Нет варианта с точной калорийностью. Измените фильтры или выберите другую дату.');
-  return { dishes, values, warning: '' };
+  return best.sort((a, b) => a.meal - b.meal);
 }

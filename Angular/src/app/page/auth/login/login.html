@@ -37,13 +37,13 @@
   @if (auth.users.error()) {
     <div class="error" role="alert">{{ auth.users.error() }}</div>
   }
-  <button class="primary" [disabled]="auth.users.busy()">
+  <button class="primary">
     Войти
     <ui-icon name="arrow-right" />
   </button>
 </form>
 <div class="divider">или</div>
-<button class="secondary demo" (click)="auth.submit('demo')" [disabled]="auth.users.busy()">
+<button class="secondary demo" (click)="auth.demo()">
   <ui-icon name="play" />
   Открыть демоверсию
 </button>

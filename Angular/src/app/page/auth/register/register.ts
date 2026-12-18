@@ -24,6 +24,6 @@ export class Register {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     if (this.form.controls.password.value !== this.form.controls.confirm.value) return;
-    void this.auth.submit('register', this.form.getRawValue());
+    void this.auth.register(this.form.getRawValue());
   }
 }
