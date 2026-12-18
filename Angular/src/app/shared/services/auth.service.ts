@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from './user.service';
@@ -7,21 +8,22 @@ import { RationService } from './ration.service';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   users = inject(UserService);
+  private http = inject(HttpClient);
   private router = inject(Router);
   private ration = inject(RationService);
 
   async login(data: unknown) {
-    const user = await this.users.request<User>('POST', 'users/login', data);
+    const user = await this.users.result(this.http.post<User>('/api/users/login', data));
     if (user) this.openAccount(user);
   }
 
   async register(data: unknown) {
-    const user = await this.users.request<User>('POST', 'users/register', data);
+    const user = await this.users.result(this.http.post<User>('/api/users/register', data));
     if (user) this.openAccount(user);
   }
 
   async demo() {
-    const user = await this.users.request<User>('POST', 'users/demo', { date: localDate() });
+    const user = await this.users.result(this.http.post<User>('/api/users/demo', { date: localDate() }));
     if (user) this.openAccount(user);
   }
 
@@ -36,7 +38,7 @@ export class AuthService {
   }
 
   async logout() {
-    const result = await this.users.request('POST', 'users/logout');
+    const result = await this.users.result(this.http.post('/api/users/logout', null));
     if (!result) return;
     this.users.user.set(null);
     this.users.parameters = undefined;

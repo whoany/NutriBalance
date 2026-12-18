@@ -1,31 +1,32 @@
 <section class="panel">
   <h2>Добавить продукт</h2>
-  <form [formGroup]="form" (ngSubmit)="save()">
+  <form [formGroup]="form" (ngSubmit)="addProduct()">
     <label>
       Продукт
       <div class="field">
         <ui-icon name="search" />
         <input
           #search
+          id="product-search"
           formControlName="text"
           autocomplete="off"
           placeholder="Начните вводить название"
-          (input)="chosen.set(undefined)"
+          (input)="chosen = undefined"
         />
-        @if (query()) {
+        @if (query && form.enabled) {
           <button class="icon" type="button" aria-label="Очистить" (click)="pick(); search.focus()">
             <ui-icon name="x" />
           </button>
         }
       </div>
     </label>
-    @if (!chosen() && query().trim()) {
+    @if (!chosen && query.trim()) {
       <div class="results" aria-live="polite">
-        @for (p of matches(); track p.id) {
-          <button class="row result" type="button" (click)="pick(p)">
+        @for (product of ration.products.search(query); track product.id) {
+          <button class="row result" type="button" (click)="pick(product)">
             <span>
-              {{ p.name }}
-              <small>{{ fmt(p.kcal) }} ккал на 100 г</small>
+              {{ product.name }}
+              <small>{{ formatNumber(product.kcal) }} ккал на 100 г</small>
             </span>
             <ui-icon name="plus" />
           </button>
@@ -41,9 +42,10 @@
       <label>
         Приём пищи
         <select formControlName="meal">
-          @for (m of meals; track m) {
-            <option [ngValue]="$index">{{ m }}</option>
-          }
+          <option [ngValue]="0">Завтрак</option>
+          <option [ngValue]="1">Обед</option>
+          <option [ngValue]="2">Ужин</option>
+          <option [ngValue]="3">Перекус</option>
         </select>
       </label>
       <label>
@@ -56,15 +58,25 @@
     }
     @if (preview(); as info) {
       <div class="preview" aria-live="polite">
-        @for (f of fields; track f.key) {
-          <div>
-            <small>{{ f.label }}</small>
-            <b>{{ fmt(info[f.key]) }} {{ f.unit }}</b>
-          </div>
-        }
+        <div>
+          <small>Энергия</small>
+          <b>{{ formatNumber(info.kcal) }} ккал</b>
+        </div>
+        <div>
+          <small>Белки</small>
+          <b>{{ formatNumber(info.protein) }} г</b>
+        </div>
+        <div>
+          <small>Жиры</small>
+          <b>{{ formatNumber(info.fat) }} г</b>
+        </div>
+        <div>
+          <small>Углеводы</small>
+          <b>{{ formatNumber(info.carbs) }} г</b>
+        </div>
       </div>
     }
-    <button type="submit" class="primary" [disabled]="!preview()">
+    <button type="submit" class="primary" [disabled]="!chosen || !form.valid">
       <ui-icon name="plus" />
       Добавить в рацион
     </button>

@@ -15,13 +15,12 @@ export class BlockRation {
   icons = ['sunrise', 'sun', 'moon', 'apple'];
   editing = signal('');
   async edit(id: string, weight: number) {
-    if (await this.ration.users.update('PUT', 'rations/' + id, { weight })) {
+    if (await this.ration.users.changeWeight(id, weight)) {
       this.editing.set('');
       this.ration.users.notify('Масса обновлена');
     }
   }
   async remove(id: string) {
-    if (await this.ration.users.update('DELETE', 'rations/' + id))
-      this.ration.users.notify('Запись удалена');
+    if (await this.ration.users.deleteEntry(id)) this.ration.users.notify('Запись удалена');
   }
 }

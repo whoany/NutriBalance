@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Icon } from '../../shared/components/icon/icon';
@@ -12,6 +13,7 @@ type Action = 'block' | 'unblock' | 'signout';
   styleUrl: './admin.css',
 })
 export class Admin {
+  private http = inject(HttpClient);
   readonly users = inject(UserService);
   readonly accounts = signal<ManagedUser[] | null>(null);
   readonly query = signal('');
@@ -53,7 +55,7 @@ export class Admin {
     if (!this.passwordMode()) void this.refresh();
   }
   async refresh() {
-    const accounts = await this.users.request<ManagedUser[]>('GET', 'admin/users');
+    const accounts = await this.users.result(this.http.get<ManagedUser[]>('/api/admin/users'));
     if (accounts) this.accounts.set(accounts);
   }
 
@@ -61,7 +63,7 @@ export class Admin {
     const data = this.password.getRawValue();
     if (this.password.invalid || data.password !== data.confirm || data.current === data.password)
       return;
-    if (await this.users.update('PUT', 'users/password', data)) {
+    if (await this.users.changePassword(data)) {
       this.password.reset();
       this.passwordMode.set(false);
       this.users.notify('Пароль изменён');
@@ -77,15 +79,15 @@ export class Admin {
     if (!pending) return;
     dialog.close();
     const { account, action } = pending;
-    const path = 'admin/users/' + encodeURIComponent(account.id);
+    const path = '/api/admin/users/' + encodeURIComponent(account.id);
     if (action === 'signout') {
-      const result = await this.users.request('PUT', path + '/sessions', {});
+      const result = await this.users.result(this.http.put(path + '/sessions', {}));
       if (result) this.users.notify('Сеансы завершены');
       return;
     }
 
     const blocked = action === 'block';
-    const updated = await this.users.request<ManagedUser>('PUT', path + '/access', { blocked });
+    const updated = await this.users.result(this.http.put<ManagedUser>(path + '/access', { blocked }));
     if (!updated) return;
     const rows = this.accounts() ?? [];
     this.accounts.set(rows.map((row) => (row.id === updated.id ? updated : row)));

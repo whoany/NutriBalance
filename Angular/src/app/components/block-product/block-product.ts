@@ -1,11 +1,10 @@
-import { Component, computed, inject, signal, ElementRef, ViewChild } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { portion } from '../../shared/services/calculation';
 import { UserService } from '../../shared/services/user.service';
 import { RationService } from '../../shared/services/ration.service';
-import { Product, fmt, meals, fields } from '../../shared/interfaces/interfaces';
+import { Product, fmt } from '../../shared/interfaces/interfaces';
 import { Icon } from '../../shared/components/icon/icon';
 @Component({
   selector: 'block-product',
@@ -16,57 +15,72 @@ import { Icon } from '../../shared/components/icon/icon';
 export class BlockProduct {
   ration = inject(RationService);
   private users = inject(UserService);
-  fmt = fmt;
-  fields = fields;
-  meals = meals;
-  @ViewChild('search') search!: ElementRef<HTMLInputElement>;
-  chosen = signal<Product | undefined>(this.ration.products.index().get(this.ration.preselected()));
+  chosen?: Product;
+
+  formatNumber(value: number) {
+    return fmt(value);
+  }
   form = inject(FormBuilder).nonNullable.group({
-    text: [this.chosen()?.name || ''],
+    text: [''],
     weight: [
       100,
       [Validators.required, Validators.min(1), Validators.max(10000), Validators.pattern(/^\d+$/)],
     ],
     meal: [0],
   });
-  query = toSignal(this.form.controls.text.valueChanges, {
-    initialValue: this.form.controls.text.value,
-  });
-  weight = toSignal(this.form.controls.weight.valueChanges, { initialValue: 100 });
-  matches = computed(() => this.ration.products.search(this.query()));
-  preview = computed(() => {
-    const product = this.chosen();
-    const weight = this.weight();
-    if (!product || this.form.controls.weight.invalid) return null;
-    return portion(product, weight);
-  });
+
   constructor() {
-    this.ration.preselected.set('');
+    const id = this.ration.preselected();
+    if (id) {
+      this.pick(this.ration.products.index().get(id));
+      this.ration.preselected.set('');
+    }
   }
+
+  get query() {
+    return this.form.controls.text.value;
+  }
+
+  preview() {
+    const product = this.chosen;
+    if (!product || !this.form.valid) return null;
+    return portion(product, this.form.controls.weight.value);
+  }
+
   focus(meal: number) {
+    if (this.form.disabled) return;
     this.form.controls.meal.setValue(meal);
-    this.search.nativeElement.focus();
-    this.search.nativeElement.select();
-    this.search.nativeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const search = document.getElementById('product-search');
+    if (!(search instanceof HTMLInputElement)) return;
+    search.focus();
+    search.select();
+    search.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
+
   pick(product?: Product) {
-    this.chosen.set(product);
+    this.chosen = product;
     this.form.controls.text.setValue(product?.name || '');
   }
 
-  async save() {
-    const product = this.chosen();
-    if (!product || this.form.invalid) return;
+  async addProduct() {
+    const product = this.chosen;
+    if (!product || !this.form.valid) return;
 
-    const { weight, meal } = this.form.getRawValue();
-    const entry = { productId: product.id, weight, meal, date: this.ration.date() };
-    this.pick();
-    const saved = await this.users.update('POST', 'rations', entry);
-    if (!saved) {
-      if (!this.query()) this.pick(product);
-      return;
+    const entry = {
+      productId: product.id,
+      weight: this.form.controls.weight.value,
+      meal: this.form.controls.meal.value,
+      date: this.ration.date(),
+    };
+
+    this.form.disable();
+    const saved = await this.users.addEntry(entry);
+    this.form.enable();
+
+    if (saved) {
+      this.pick();
+      this.form.controls.weight.reset();
+      this.users.notify('Продукт добавлен в рацион');
     }
-    if (!this.query()) this.form.controls.weight.setValue(100);
-    this.users.notify('Продукт добавлен в рацион');
   }
 }

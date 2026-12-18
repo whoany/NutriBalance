@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { percent } from '../../shared/services/calculation';
 import { RationService } from '../../shared/services/ration.service';
@@ -18,7 +18,6 @@ export class Ration {
   fields = fields.slice(1);
   display = displayDate;
   now = localDate;
-  @ViewChild(BlockProduct) form!: BlockProduct;
   shift(delta: number) {
     const d = new Date(this.ration.date() + 'T12:00:00');
     d.setDate(d.getDate() + delta);

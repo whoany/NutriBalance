@@ -30,7 +30,7 @@ export class Products {
   }
   async save() {
     if (this.form.invalid) return;
-    if (await this.ration.users.update('POST', 'products', this.form.getRawValue())) {
+    if (await this.ration.users.createProduct(this.form.getRawValue())) {
       this.query.set('');
       this.form.reset();
       this.ration.users.notify('Продукт добавлен в каталог');

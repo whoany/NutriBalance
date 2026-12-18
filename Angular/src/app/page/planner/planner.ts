@@ -205,7 +205,7 @@ export class Planner {
     const stats = this.stats();
     if (!stats) return;
     const goals = { ...stats.goals, preset: this.mode() };
-    const saved = await this.users.update('PUT', 'users/goals', goals);
+    const saved = await this.users.saveGoals(goals);
     if (saved) this.users.notify('Цели сохранены');
   }
 
@@ -229,7 +229,7 @@ export class Planner {
     const existing = this.existing().map((entry) => ({ id: entry.id, weight: entry.weight }));
     const date = this.date();
     const plan = { preset: this.mode(), date, goals: stats.goals, items, existing };
-    const saved = await this.users.update('POST', 'rations/plan', plan);
+    const saved = await this.users.addPlan(plan);
     if (!saved) return;
 
     this.ration.date.set(date);
