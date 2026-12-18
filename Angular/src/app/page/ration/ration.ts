@@ -1,3 +1,4 @@
+import { UserService } from '../../shared/services/user.service';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { percent } from '../../shared/services/calculation';
@@ -13,6 +14,7 @@ import { Icon } from '../../shared/components/icon/icon';
 })
 export class Ration {
   ration = inject(RationService);
+  users = inject(UserService);
   fmt = fmt;
   percent = percent;
   fields = fields.slice(1);

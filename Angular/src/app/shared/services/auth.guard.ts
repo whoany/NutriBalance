@@ -14,9 +14,3 @@ export const AdminGuard: CanActivateFn = () => {
   if (users.user()?.role === 'admin') return true;
   return inject(Router).createUrlTree(['/']);
 };
-
-export const PasswordGuard: CanActivateFn = (route) => {
-  const user = inject(UserService).user();
-  if (!user?.temporaryPassword || route.routeConfig?.path === 'admin') return true;
-  return inject(Router).createUrlTree(['/admin']);
-};

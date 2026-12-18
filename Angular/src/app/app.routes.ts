@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { AuthGuard, AdminGuard, PasswordGuard } from './shared/services/auth.guard';
+import { AuthGuard, AdminGuard } from './shared/services/auth.guard';
 import { Auth } from './page/auth/auth';
 import { Login } from './page/auth/login/login';
 import { Register } from './page/auth/register/register';
@@ -19,7 +19,6 @@ export const routes: Routes = [
     path: '',
     component: Dashboard,
     canActivate: [AuthGuard],
-    canActivateChild: [PasswordGuard],
     children: [
       { path: '', loadComponent: () => import('./page/ration/ration').then((m) => m.Ration) },
       {

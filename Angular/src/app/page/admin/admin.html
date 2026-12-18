@@ -1,14 +1,14 @@
 @if (passwordMode()) {
   <section class="panel password">
     <div class="emblem"><ui-icon name="shield-check" /></div>
-    <h1>{{ users.user()?.temporaryPassword ? 'Первый вход' : 'Смена пароля' }}</h1>
+    <h1>Смена пароля</h1>
     <p>
       Задайте пароль администратора длиной от 12 до 128 символов. После смены пароля остальные сеансы
       завершатся.
     </p>
     <form class="stack" [formGroup]="password" (ngSubmit)="savePassword()">
       <label>
-        {{ users.user()?.temporaryPassword ? 'Временный пароль' : 'Текущий пароль' }}
+        Текущий пароль
         <input
           type="password"
           formControlName="current"
@@ -45,15 +45,13 @@
       >
         Сохранить пароль
       </button>
-      @if (!users.user()?.temporaryPassword) {
-        <button
-          type="button"
-          class="link"
-          (click)="password.reset(); passwordMode.set(false); users.error.set('')"
-        >
-          Отмена
-        </button>
-      }
+      <button
+        type="button"
+        class="link"
+        (click)="password.reset(); passwordMode.set(false); users.error.set('')"
+      >
+        Отмена
+      </button>
     </form>
   </section>
 } @else {

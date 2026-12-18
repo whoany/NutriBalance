@@ -33,6 +33,10 @@ export class UsersService {
   }
 
   private active(user: Account) {
+    if (user.temporaryPassword)
+      throw new UnauthorizedException(
+        'Старый пароль недействителен. Обратитесь к администратору сервера.',
+      );
     if (user.blocked) throw new UnauthorizedException('Доступ к аккаунту заблокирован');
   }
 
@@ -42,7 +46,7 @@ export class UsersService {
       throw new ForbiddenException('Требуются права администратора');
     const user = await this.db.get(session.id);
     this.active(user);
-    if (user.role !== 'admin' || user.temporaryPassword || session.temporaryPassword)
+    if (user.role !== 'admin')
       throw new ForbiddenException('Требуется действующий аккаунт администратора');
     return user;
   }
@@ -54,7 +58,6 @@ export class UsersService {
       this.active(account);
       check(matches(account, current), 'Неверный текущий пароль');
       setPassword(account, password);
-      delete account.temporaryPassword;
     });
     this.revoke(user.id);
     return updated;
@@ -97,7 +100,6 @@ export class UsersService {
     }
     const updated = await this.db.change(user.id, (account) => {
       this.active(account);
-      if (account.temporaryPassword) throw new ForbiddenException('Смените временный пароль');
       edit(account);
     });
     return this.view(updated);
@@ -113,7 +115,6 @@ export class UsersService {
       name,
       email,
       role: user.role ?? 'user',
-      temporaryPassword: !!user.temporaryPassword,
       goals,
       preset,
       products: this.products(user),

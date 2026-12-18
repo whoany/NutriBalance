@@ -26,7 +26,6 @@ export interface ManagedUser {
 }
 export interface User {
   role: 'user' | 'admin';
-  temporaryPassword: boolean;
   name: string;
   email: string;
   demo: boolean;

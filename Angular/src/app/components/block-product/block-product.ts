@@ -1,3 +1,4 @@
+import { ProductService } from '../../shared/services/product.service';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,6 +15,7 @@ import { Icon } from '../../shared/components/icon/icon';
 })
 export class BlockProduct {
   ration = inject(RationService);
+  catalog = inject(ProductService);
   private users = inject(UserService);
   chosen?: Product;
 
@@ -30,10 +32,9 @@ export class BlockProduct {
   });
 
   constructor() {
-    const id = this.ration.preselected();
-    if (id) {
-      this.pick(this.ration.products.index().get(id));
-      this.ration.preselected.set('');
+    if (this.ration.selectedProduct) {
+      this.pick(this.ration.selectedProduct);
+      this.ration.selectedProduct = undefined;
     }
   }
 

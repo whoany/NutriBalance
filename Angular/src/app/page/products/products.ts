@@ -1,9 +1,11 @@
+import { ProductService } from '../../shared/services/product.service';
+import { UserService } from '../../shared/services/user.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RationService } from '../../shared/services/ration.service';
 import { Icon } from '../../shared/components/icon/icon';
-import { fmt, fields } from '../../shared/interfaces/interfaces';
+import { fmt, fields, Product } from '../../shared/interfaces/interfaces';
 import { NutrientInputs } from '../../shared/components/nutrient-inputs/nutrient-inputs';
 @Component({
   imports: [Icon, ReactiveFormsModule, NutrientInputs],
@@ -12,11 +14,13 @@ import { NutrientInputs } from '../../shared/components/nutrient-inputs/nutrient
 })
 export class Products {
   ration = inject(RationService);
+  catalog = inject(ProductService);
+  users = inject(UserService);
   router = inject(Router);
   query = signal('');
   fmt = fmt;
   fields = fields;
-  results = computed(() => this.ration.products.search(this.query()));
+  results = computed(() => this.catalog.search(this.query()));
   form = inject(FormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(60)]],
     kcal: [null, Validators.required],
@@ -24,16 +28,16 @@ export class Products {
     fat: [null, Validators.required],
     carbs: [null, Validators.required],
   });
-  use(id: string) {
-    this.ration.preselected.set(id);
+  use(product: Product) {
+    this.ration.selectedProduct = product;
     void this.router.navigateByUrl('/');
   }
   async save() {
     if (this.form.invalid) return;
-    if (await this.ration.users.createProduct(this.form.getRawValue())) {
+    if (await this.users.createProduct(this.form.getRawValue())) {
       this.query.set('');
       this.form.reset();
-      this.ration.users.notify('Продукт добавлен в каталог');
+      this.users.notify('Продукт добавлен в каталог');
       window.scrollTo(0, 0);
     }
   }

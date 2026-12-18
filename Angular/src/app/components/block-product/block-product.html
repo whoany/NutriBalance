@@ -22,7 +22,7 @@
     </label>
     @if (!chosen && query.trim()) {
       <div class="results" aria-live="polite">
-        @for (product of ration.products.search(query); track product.id) {
+        @for (product of catalog.search(query); track product.id) {
           <button class="row result" type="button" (click)="pick(product)">
             <span>
               {{ product.name }}

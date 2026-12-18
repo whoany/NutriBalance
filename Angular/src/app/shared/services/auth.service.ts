@@ -32,7 +32,7 @@ export class AuthService {
     this.users.parameters = undefined;
     this.users.notice.set('');
     this.ration.date.set(localDate());
-    this.ration.preselected.set('');
+    this.ration.selectedProduct = undefined;
     const page = user.role === 'admin' ? '/admin' : '/';
     void this.router.navigateByUrl(page);
   }

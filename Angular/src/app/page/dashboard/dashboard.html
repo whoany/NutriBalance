@@ -5,18 +5,16 @@
       NutriBalance
     </a>
     <nav>
-      @if (!users.user()?.temporaryPassword) {
-        @for (link of links; track link[0]) {
-          <a
-            [routerLink]="link[0]"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }"
-            (click)="users.error.set('')"
-          >
-            <ui-icon [name]="link[1]" />
-            {{ link[2] }}
-          </a>
-        }
+      @for (link of links; track link[0]) {
+        <a
+          [routerLink]="link[0]"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="users.error.set('')"
+        >
+          <ui-icon [name]="link[1]" />
+          {{ link[2] }}
+        </a>
       }
       @if (users.user()?.role === 'admin') {
         <a routerLink="/admin" routerLinkActive="active" (click)="users.error.set('')">

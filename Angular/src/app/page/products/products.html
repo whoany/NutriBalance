@@ -12,7 +12,7 @@
         #search
       />
     </div>
-    <p>Пищевая ценность на 100 г · {{ results().length }} из {{ ration.products.products().length }}</p>
+    <p>Пищевая ценность на 100 г · {{ results().length }} из {{ catalog.products().length }}</p>
     @for (p of results(); track p.id) {
       <div class="product row">
         <div>
@@ -27,7 +27,7 @@
           class="icon"
           [attr.aria-label]="'Выбрать ' + p.name"
           title="Выбрать для рациона"
-          (click)="use(p.id)"
+          (click)="use(p)"
         >
           <ui-icon name="plus" />
         </button>

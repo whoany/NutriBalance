@@ -28,7 +28,7 @@
     </div>
   </div>
 </div>
-@if (ration.users.user(); as u) {
+@if (users.user(); as u) {
   @let sum = ration.summary();
   @let energy = +sum.kcal.toFixed(1);
   @let pct = percent(energy, u.goals.kcal);

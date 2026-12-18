@@ -1,3 +1,5 @@
+import { ProductService } from '../../shared/services/product.service';
+import { UserService } from '../../shared/services/user.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,7 +26,8 @@ import { generateMenu, Menu, Serving, recentProducts } from '../../shared/servic
 export class Planner {
   private router = inject(Router);
   private ration = inject(RationService);
-  users = this.ration.users;
+  users = inject(UserService);
+  private catalog = inject(ProductService);
   private user = this.users.user()!;
   readonly presets = presets;
   readonly levels = levels;
@@ -77,8 +80,8 @@ export class Planner {
     const v = this.result();
     return typeof v === 'string' ? null : v;
   });
-  readonly existing = computed(() => this.ration.entries().filter((e) => e.date === this.date()));
-  readonly recent = computed(() => recentProducts(this.ration.entries(), this.date()));
+  readonly existing = computed(() => this.ration.entriesFor(this.date()));
+  readonly recent = computed(() => recentProducts(this.users.user()?.entries ?? [], this.date()));
   readonly canShuffle = computed(() =>
     this.menu()?.dishes.some((d) => !d.existing && !this.locks().includes(d.meal)),
   );
@@ -174,7 +177,7 @@ export class Planner {
     const previous = reshuffle ? this.menu()?.dishes : [];
     const next = generateMenu(
       stats.goals,
-      this.ration.products.index(),
+      this.catalog.index(),
       recorded,
       preferences,
       previous,

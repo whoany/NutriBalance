@@ -1,32 +1,41 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { localDate, meals } from '../interfaces/interfaces';
+import { localDate, meals, Product } from '../interfaces/interfaces';
 import { UserService } from './user.service';
 import { ProductService } from './product.service';
 import { portion, total } from './calculation';
+
 @Injectable({ providedIn: 'root' })
 export class RationService {
-  users = inject(UserService);
-  products = inject(ProductService);
+  private users = inject(UserService);
+  private catalog = inject(ProductService);
   date = signal(localDate());
-  preselected = signal('');
-  entries = computed(() => {
-    const records = this.users.user()?.entries ?? [];
-    const products = this.products.index();
-    return records.map((entry) => {
-      const product = products.get(entry.productId)!;
+  selectedProduct?: Product;
+
+  entriesFor(date: string) {
+    const entries = this.users.user()?.entries ?? [];
+    const products = this.catalog.index();
+    const items = [];
+
+    for (const entry of entries) {
+      if (entry.date !== date) continue;
+      const product = products.get(entry.productId);
+      if (!product) continue;
+
       const values = portion(product, entry.weight);
-      return { ...entry, product, values };
-    });
+      items.push({ ...entry, product, values });
+    }
+    return items;
+  }
+
+  day = computed(() => this.entriesFor(this.date()));
+  summary = computed(() => total(this.day()));
+
+  groups = computed(() => {
+    const groups = [];
+    for (let meal = 0; meal < meals.length; meal++) {
+      const items = this.day().filter((entry) => entry.meal === meal);
+      groups.push({ name: meals[meal], items, sum: total(items) });
+    }
+    return groups;
   });
-
-  today = computed(() => this.entries().filter((entry) => entry.date === this.date()));
-  summary = computed(() => total(this.today().map((entry) => entry.values)));
-
-  groups = computed(() =>
-    meals.map((name, meal) => {
-      const items = this.today().filter((entry) => entry.meal === meal);
-      const sum = total(items.map((entry) => entry.values));
-      return { name, items, sum };
-    }),
-  );
 }

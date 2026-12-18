@@ -7,9 +7,10 @@ export function portion(p: Nutrients, weight: number): Nutrients {
     carbs: (p.carbs * weight) / 100,
   };
 }
-export function total(values: Nutrients[]): Nutrients {
+export function total(items: { values: Nutrients }[]): Nutrients {
   const result = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
-  for (const n of values) {
+  for (const item of items) {
+    const n = item.values;
     result.kcal += n.kcal;
     result.protein += n.protein;
     result.fat += n.fat;

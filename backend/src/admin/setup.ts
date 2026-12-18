@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { randomBytes } from 'node:crypto';
 import { DatabaseService } from '../shared/database/database.service';
 import { adminEmail, newUser, setPassword } from '../users/account';
 
@@ -12,36 +11,34 @@ export async function setupAdmin(
   if (account && account.role !== 'admin')
     throw new Error('Адрес уже занят обычным аккаунтом. Права не изменены.');
 
-  if (account) {
+  if (account && mode === 'render' && !account.temporaryPassword) return;
+  if (account && mode === 'create')
+    throw new Error('Администратор уже создан. Для сброса пароля выполните npm run admin -- --reset');
+  if (password.trim().length < 12 || password.length > 128)
+    throw new Error('Задайте NUTRI_ADMIN_PASSWORD длиной от 12 до 128 символов.');
 
-    if (mode === 'render') return;
-    if (mode === 'create')
-      throw new Error('Администратор уже создан. Для сброса пароля выполните npm run admin -- --reset');
+  if (account) {
     await db.change(account.id, (user) => {
       setPassword(user, password);
-      user.temporaryPassword = true;
+      delete user.temporaryPassword;
     });
     return;
   }
 
-  if (password.trim().length < 12 || password.length > 128)
-    throw new Error('Задайте NUTRI_ADMIN_PASSWORD длиной от 12 до 128 символов в Render.');
   const admin = newUser('Администратор', adminEmail);
   admin.role = 'admin';
-  admin.temporaryPassword = mode !== 'render';
   setPassword(admin, password);
   await db.create(admin);
 }
 
 async function setupLocalAdmin() {
+  const password = process.env.NUTRI_ADMIN_PASSWORD ?? '';
+  delete process.env.NUTRI_ADMIN_PASSWORD;
   const db = new DatabaseService();
   try {
     await db.onModuleInit();
-    const password = randomBytes(18).toString('base64url');
     await setupAdmin(db, password, process.argv.includes('--reset') ? 'reset' : 'create');
-    console.log('Логин     ' + adminEmail);
-    console.log('Временный пароль     ' + password);
-    console.log('После входа задайте постоянный пароль.');
+    console.log('Логин администратора — ' + adminEmail);
   } finally {
     db.onModuleDestroy();
   }

@@ -18,7 +18,7 @@ export class Admin {
   readonly accounts = signal<ManagedUser[] | null>(null);
   readonly query = signal('');
   readonly status = signal('all');
-  readonly passwordMode = signal(this.users.user()!.temporaryPassword);
+  readonly passwordMode = signal(false);
   readonly pending = signal<{ account: ManagedUser; action: Action } | null>(null);
   readonly labels = { block: 'Заблокировать', unblock: 'Разблокировать', signout: 'Завершить сеансы' };
   readonly password = inject(FormBuilder).nonNullable.group({
@@ -52,7 +52,7 @@ export class Admin {
   });
 
   constructor() {
-    if (!this.passwordMode()) void this.refresh();
+    void this.refresh();
   }
   async refresh() {
     const accounts = await this.users.result(this.http.get<ManagedUser[]>('/api/admin/users'));
